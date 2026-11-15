@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from calendario.models import ExcecaoCalendario, Horario
+from reservas.conflitos import conflito_da_reserva
 from reservas.models import RegistroAuditoria, Reserva
 from salas.models import Bloco, Sala
 from usuarios.models import Permissao, Usuario
@@ -40,6 +41,7 @@ from .forms import (
 from .helpers import (
     ANTECEDENCIA_MINIMA_HORAS,
     com_toast,
+    eh_requisicao_parcial,
     formatar_espera,
     horas_ate_data_hora,
     horas_uteis_desde,
@@ -51,7 +53,6 @@ from .pdf import gerar_pdf_grade
 
 DIAS = list(Reserva.DiaSemana.choices)  # [("seg", "Segunda"), ...]
 ROTULO_DIA = dict(DIAS)
-TURNOS = [("manha", "Manhã"), ("tarde", "Tarde"), ("noite", "Noite")]
 MESES = [
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
@@ -59,7 +60,7 @@ MESES = [
 
 
 def _eh_htmx(request):
-    return request.headers.get("HX-Request") == "true"
+    return eh_requisicao_parcial(request)
 
 
 def _codigos(usuario):
@@ -187,9 +188,9 @@ def painel(request):
         contexto.update(
             confirmadas=minhas.filter(status=Reserva.Status.CONFIRMADA).count(),
             pendentes=minhas.filter(status=Reserva.Status.PENDENTE).count(),
-            canceladas=minhas.filter(status=Reserva.Status.CANCELADA).count(),
+            canceladas=minhas.filter(status__in=Reserva.STATUS_INATIVOS).count(),
             proximas=list(
-                minhas.exclude(status__in=[Reserva.Status.CANCELADA, Reserva.Status.CONCLUIDA])[:2]
+                minhas.exclude(status__in=[*Reserva.STATUS_INATIVOS, Reserva.Status.CONCLUIDA])[:2]
             ),
         )
     return render(request, "web/painel.html", contexto)
@@ -273,29 +274,28 @@ def sala_detalhe(request, sala_id):
     sala = get_object_or_404(Sala.objects.select_related("bloco"), pk=sala_id)
     fixas = (
         Reserva.objects.filter(sala=sala, tipo=Reserva.Tipo.FIXA)
-        .exclude(status=Reserva.Status.CANCELADA)
+        .exclude(status__in=Reserva.STATUS_INATIVOS)
         .select_related("usuario")
     )
     ocupacoes = {(r.dia_semana, r.horario_id): r for r in fixas}
 
-    horarios = list(Horario.objects.all())
-    turnos = []
-    for turno, rotulo in TURNOS:
-        linhas = []
-        for h in (h for h in horarios if h.turno == turno):
-            celulas = [
+    linhas = [
+        {
+            "horario": h,
+            "celulas": [
                 {"dia": sigla, "rotulo": nome_dia, "ocupacao": ocupacoes.get((sigla, h.id))}
                 for sigla, nome_dia in DIAS
-            ]
-            linhas.append({"horario": h, "celulas": celulas})
-        turnos.append({"label": rotulo, "linhas": linhas})
+            ],
+        }
+        for h in Horario.objects.all()
+    ]
 
     return render(request, "web/sala_detalhe.html", {
         "sala": sala,
         "titulo_pagina": f"Sala {sala.numero}",
         "em_manutencao": sala.status == Sala.Status.MANUTENCAO,
         "dias": DIAS,
-        "turnos": turnos,
+        "linhas": linhas,
     })
 
 
@@ -304,7 +304,7 @@ def sala_grade_pdf(request, sala_id):
     sala = get_object_or_404(Sala.objects.select_related("bloco"), pk=sala_id)
     fixas = (
         Reserva.objects.filter(sala=sala, tipo=Reserva.Tipo.FIXA)
-        .exclude(status=Reserva.Status.CANCELADA)
+        .exclude(status__in=Reserva.STATUS_INATIVOS)
     )
     conteudo = gerar_pdf_grade(sala, list(Horario.objects.all()), DIAS, list(fixas))
     resposta = HttpResponse(conteudo, content_type="application/pdf")
@@ -438,6 +438,7 @@ FILTROS_STATUS = [
     {"id": "pendente", "label": "Pendentes"},
     {"id": "concluida", "label": "Concluídas"},
     {"id": "cancelada", "label": "Canceladas"},
+    {"id": "recusada", "label": "Recusadas"},
 ]
 
 
@@ -488,7 +489,7 @@ def reserva_cancelar(request, reserva_id):
         raise PermissionDenied("Você só pode cancelar suas próprias reservas.")
 
     if request.method == "POST":
-        if reserva.status != Reserva.Status.CANCELADA:
+        if reserva.status not in Reserva.STATUS_INATIVOS:
             motivo = request.POST.get("motivo", "").strip()
             reserva.status = Reserva.Status.CANCELADA
             reserva.save(update_fields=["status", "atualizado_em"])
@@ -518,15 +519,37 @@ def reserva_cancelar(request, reserva_id):
 # Solicitações (aprovação)
 # --------------------------------------------------------------------------
 
+FILTROS_SOLICITACOES = [
+    {"id": "pendente", "label": "Pendentes"},
+    {"id": "aprovada", "label": "Aprovadas"},
+    {"id": "recusada", "label": "Recusadas"},
+]
+ROTULO_SUBTITULO_SOLICITACOES = {
+    "pendente": "aguardando decisão",
+    "aprovada": "aprovadas",
+    "recusada": "recusadas",
+}
+
+
 @requer_permissao("aprovar")
 def aprovacoes(request):
     busca = (request.GET.get("busca") or "").strip().lower()
-    pendentes = Reserva.objects.filter(status=Reserva.Status.PENDENTE).select_related(
-        "sala", "sala__bloco", "horario", "usuario"
-    )
+    status = request.GET.get("status")
+    if status not in ROTULO_SUBTITULO_SOLICITACOES:
+        status = "pendente"
+
+    consulta = Reserva.objects.select_related("sala", "sala__bloco", "horario", "usuario")
+    if status == "pendente":
+        consulta = consulta.filter(status=Reserva.Status.PENDENTE)
+    elif status == "aprovada":
+        consulta = consulta.filter(
+            tipo=Reserva.Tipo.AVULSA, status__in=[Reserva.Status.CONFIRMADA, Reserva.Status.CONCLUIDA]
+        )
+    else:
+        consulta = consulta.filter(status=Reserva.Status.RECUSADA)
 
     itens = []
-    for r in pendentes:
+    for r in consulta:
         titulo = r.nome_materia if r.tipo == "fixa" else r.motivo
         if busca and not (
             busca in r.sala.numero.lower()
@@ -537,15 +560,21 @@ def aprovacoes(request):
         horas = horas_uteis_desde(r.solicitado_em)
         itens.append({
             "reserva": r, "horas": horas, "espera": formatar_espera(horas), "atrasada": horas >= 24,
+            "conflito": conflito_da_reserva(r) if status == "pendente" else None,
         })
-    itens.sort(key=lambda i: i["horas"], reverse=True)
+    if status == "pendente":
+        itens.sort(key=lambda i: i["horas"], reverse=True)
+    else:
+        itens.sort(key=lambda i: i["reserva"].atualizado_em, reverse=True)
 
     destacar = request.GET.get("id")
     contexto = {
         "itens": itens,
         "destacar_id": int(destacar) if destacar and destacar.isdigit() else None,
         "filtro_busca": request.GET.get("busca") or "",
-        "subtitulo": f"{len(itens)} solicitações aguardando decisão",
+        "filtros_status": FILTROS_SOLICITACOES,
+        "filtro_status": status,
+        "subtitulo": f"{len(itens)} solicitações {ROTULO_SUBTITULO_SOLICITACOES[status]}",
     }
     if _eh_htmx(request):
         contexto["oob"] = True
@@ -559,6 +588,8 @@ def reserva_aprovar(request, reserva_id):
     if request.method == "POST":
         if reserva.status != Reserva.Status.PENDENTE:
             messages.warning(request, "Só é possível aprovar uma reserva pendente.")
+        elif conflito_da_reserva(reserva):
+            messages.warning(request, f"Não é possível aprovar: {conflito_da_reserva(reserva)}")
         else:
             reserva.status = Reserva.Status.CONFIRMADA
             reserva.save(update_fields=["status", "atualizado_em"])
@@ -578,7 +609,7 @@ def reserva_recusar(request, reserva_id):
             messages.warning(request, "Só é possível recusar uma reserva pendente.")
         else:
             motivo = request.POST.get("motivo", "").strip()
-            reserva.status = Reserva.Status.CANCELADA
+            reserva.status = Reserva.Status.RECUSADA
             reserva.save(update_fields=["status", "atualizado_em"])
             RegistroAuditoria.objects.create(
                 usuario=request.user, reserva=reserva,

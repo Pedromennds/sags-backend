@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .conflitos import conflito_da_reserva
 from .models import RegistroAuditoria, Reserva
 
 
@@ -8,6 +9,7 @@ class ReservaSerializer(serializers.ModelSerializer):
     bloco_nome = serializers.CharField(source="sala.bloco.nome", read_only=True)
     horario_label = serializers.SerializerMethodField()
     usuario_nome = serializers.CharField(source="usuario.nome", read_only=True)
+    conflito = serializers.SerializerMethodField()
 
     class Meta:
         model = Reserva
@@ -16,12 +18,15 @@ class ReservaSerializer(serializers.ModelSerializer):
             "usuario", "usuario_nome", "status",
             "dia_semana", "codigo_materia", "nome_materia", "professor_responsavel",
             "data", "motivo",
-            "solicitado_em", "atualizado_em",
+            "solicitado_em", "atualizado_em", "conflito",
         ]
         read_only_fields = ["usuario", "status", "solicitado_em", "atualizado_em"]
 
     def get_horario_label(self, obj):
         return str(obj.horario)
+
+    def get_conflito(self, obj):
+        return conflito_da_reserva(obj)
 
     def validate(self, dados):
         tipo = dados.get("tipo", getattr(self.instance, "tipo", None))

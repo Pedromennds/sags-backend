@@ -26,7 +26,11 @@ class Reserva(models.Model):
         PENDENTE = "pendente", "Pendente"
         CONFIRMADA = "confirmada", "Confirmada"
         CANCELADA = "cancelada", "Cancelada"
+        RECUSADA = "recusada", "Recusada"
         CONCLUIDA = "concluida", "Concluída"
+
+    # Status que liberam a sala/horário: a reserva deixa de ocupar o espaço.
+    STATUS_INATIVOS = ("cancelada", "recusada")
 
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
     sala = models.ForeignKey(
@@ -60,16 +64,16 @@ class Reserva(models.Model):
         verbose_name_plural = "Reservas"
         ordering = ["-solicitado_em"]
         constraints = [
-            # Duas aulas fixas não podem ocupar a mesma sala/dia/horário (exceto canceladas)
+            # Duas aulas fixas não podem ocupar a mesma sala/dia/horário (exceto canceladas/recusadas)
             models.UniqueConstraint(
                 fields=["sala", "dia_semana", "horario"],
-                condition=models.Q(tipo="fixa") & ~models.Q(status="cancelada"),
+                condition=models.Q(tipo="fixa") & ~models.Q(status__in=("cancelada", "recusada")),
                 name="unique_reserva_fixa_ativa",
             ),
-            # Duas avulsas não podem ocupar a mesma sala/data/horário (exceto canceladas)
+            # Duas avulsas não podem ocupar a mesma sala/data/horário (exceto canceladas/recusadas)
             models.UniqueConstraint(
                 fields=["sala", "data", "horario"],
-                condition=models.Q(tipo="avulsa") & ~models.Q(status="cancelada"),
+                condition=models.Q(tipo="avulsa") & ~models.Q(status__in=("cancelada", "recusada")),
                 name="unique_reserva_avulsa_ativa",
             ),
         ]

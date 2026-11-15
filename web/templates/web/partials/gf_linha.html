@@ -19,7 +19,7 @@
   <td>
     <select name="horario">
       <option value="">Selecione</option>
-      {% for h in horarios %}<option value="{{ h.id }}" {% if linha.horario == h.id|stringformat:"s" %}selected{% endif %}>{{ h.inicio|time:"H:i:s" }}–{{ h.fim|time:"H:i:s" }}</option>{% endfor %}
+      {% for h in horarios %}<option value="{{ h.id }}" {% if linha.horario == h.id|stringformat:"s" %}selected{% endif %}>{{ h.inicio|time:"H:i" }}–{{ h.fim|time:"H:i" }}</option>{% endfor %}
     </select>
   </td>
   <td><input name="codigo" value="{{ linha.codigo }}" placeholder="ESW202"></td>

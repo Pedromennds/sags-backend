@@ -1,0 +1,6 @@
+<input type="hidden" id="ap-status" name="status" value="{{ filtro_status }}">
+{% for f in filtros_status %}
+<button type="button" class="ap-filtro-chip {% if filtro_status == f.id %}is-active{% endif %}"
+        hx-get="{% url 'web:aprovacoes' %}?status={{ f.id }}" hx-include="#ap-busca-campo"
+        hx-target="#ap-resultado">{{ f.label }}</button>
+{% endfor %}

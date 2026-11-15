@@ -5,7 +5,7 @@
 <div class="page-body sala-detalhe">
   <div class="sala-detalhe-topo">
     <a href="{% url 'web:salas_lista' %}" class="voltar-link">{% icon "chevron-left" 16 %} Todas as salas</a>
-    <a href="{% url 'web:sala_grade_pdf' sala.id %}" class="btn btn-secondary btn-sm">{% icon "file-down" 14 %} Exportar grade fixa em PDF</a>
+    <a href="{% url 'web:sala_grade_pdf' sala.id %}" class="btn btn-secondary btn-sm" hx-boost="false">{% icon "file-down" 14 %} Exportar grade fixa em PDF</a>
   </div>
 
   {% if em_manutencao %}
@@ -56,29 +56,26 @@
           <div class="hg-cell hg-dia-header">{{ rotulo }}</div>
           {% endfor %}
 
-          {% for turno in turnos %}
-          <div class="hg-turno-label" style="grid-column: 1 / span {{ dias|length|add:1 }}">{{ turno.label }}</div>
-          {% for linha in turno.linhas %}
+          {% for linha in linhas %}
           <div class="hg-cell hg-hora">
-            <strong>{{ linha.horario.inicio|time:"H:i:s" }}</strong>
-            <span>{{ linha.horario.fim|time:"H:i:s" }}</span>
+            <strong>{{ linha.horario.inicio|time:"H:i" }}</strong>
+            <span>{{ linha.horario.fim|time:"H:i" }}</span>
           </div>
           {% for c in linha.celulas %}
           {% if c.ocupacao %}
           <button type="button" class="hg-slot is-ocupado" {% if em_manutencao %}disabled{% endif %}
                   title="{{ c.ocupacao.nome_materia }} — {{ c.ocupacao.usuario.nome }}"
-                  data-aviso="Horário já ocupado: {{ c.ocupacao.nome_materia }} — Prof. {{ c.ocupacao.professor_responsavel }} ({{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i:s' }}–{{ linha.horario.fim|time:'H:i:s' }})."
+                  data-aviso="Horário já ocupado: {{ c.ocupacao.nome_materia }} — Prof. {{ c.ocupacao.professor_responsavel }} ({{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i' }}–{{ linha.horario.fim|time:'H:i' }})."
                   onclick="sagsToast(this.dataset.aviso, 'aviso')"></button>
           {% elif em_manutencao %}
           <button type="button" class="hg-slot is-livre" disabled title="Sala em manutenção"></button>
           {% else %}
           <button type="button" class="hg-slot is-livre"
-                  title="Reservar {{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i:s' }}–{{ linha.horario.fim|time:'H:i:s' }}"
+                  title="Reservar {{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i' }}–{{ linha.horario.fim|time:'H:i' }}"
                   hx-get="{% url 'web:sala_reservar' sala.id %}?dia={{ c.dia }}&horario={{ linha.horario.id }}"
                   hx-target="#modal" hx-swap="innerHTML"
                   onclick="selecionarSlot(this)"></button>
           {% endif %}
-          {% endfor %}
           {% endfor %}
           {% endfor %}
         </div>

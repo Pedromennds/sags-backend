@@ -155,7 +155,7 @@ def gerar_pdf_grade(sala, horarios, dias, reservas_fixas):
         for h in do_turno:
             linha = len(dados)
             celulas = [Paragraph(
-                f"{h.inicio.strftime('%H:%M:%S')} – {h.fim.strftime('%H:%M:%S')}",
+                f"{h.inicio.strftime('%H:%M')} – {h.fim.strftime('%H:%M')}",
                 ParagraphStyle("hora", parent=estilo_cel, fontName=fonte_forte),
             )]
             estilos.append(("BACKGROUND", (0, linha), (0, linha), SUPERFICIE))

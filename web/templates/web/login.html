@@ -11,7 +11,7 @@
 
       <h1>Entre na sua conta</h1>
 
-      <form method="post" class="login-form">
+      <form method="post" class="login-form" hx-boost="false">
         {% csrf_token %}
         <div class="field">
           <label for="email">E-mail institucional</label>

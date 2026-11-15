@@ -20,6 +20,8 @@
   }
 
   function configurarToast(el) {
+    if (el.getAttribute('data-pronto')) return;
+    el.setAttribute('data-pronto', '1');
     var fechar = el.querySelector('.toast-close');
     if (fechar) fechar.addEventListener('click', function () { removerToast(el); });
     setTimeout(function () { removerToast(el); }, DURACAO_MS);
@@ -38,7 +40,12 @@
     configurarToast(el);
   };
 
-  document.querySelectorAll('#toast-stack .toast').forEach(configurarToast);
+  /* Toasts renderizados pelo servidor (Django messages). Com hx-boost a página troca sem recarregar,
+     então também precisam ser configurados depois de cada troca. */
+  function configurarToastsPendentes() {
+    document.querySelectorAll('#toast-stack .toast').forEach(configurarToast);
+  }
+  configurarToastsPendentes();
 
   /* ---------- Modal (#modal) ---------- */
   window.fecharModal = function () {
@@ -84,7 +91,7 @@
     } else {
       var motivo = form.querySelector('[name="motivo"]').value.trim();
       var data = form.querySelector('[name="data"]').value;
-      var erroAntecedencia = form.querySelector('.reserva-modal-aviso.is-erro');
+      var erroAntecedencia = form.querySelector('#reserva-aviso[data-bloqueado]');
       valido = Boolean(motivo && data && !erroAntecedencia);
     }
     botao.disabled = !valido;
@@ -127,6 +134,22 @@
       htmx.trigger('#gf-form', 'change');
     }
   };
+
+  /* ---------- Navegação com hx-boost (troca do <body> sem recarregar a página) ---------- */
+  document.body.addEventListener('htmx:afterSettle', configurarToastsPendentes);
+
+  /* O <body> em si não é trocado, então o menu mobile (classe no body) precisa fechar
+     ao navegar, como acontecia quando a página recarregava. */
+  document.body.addEventListener('htmx:pushedIntoHistory', function () {
+    document.body.classList.remove('mobile-nav-aberto');
+  });
+
+  /* Voltar/avançar restaura um retrato do <body>: descarta toasts e modal que estavam abertos nele. */
+  document.body.addEventListener('htmx:historyRestore', function () {
+    document.body.classList.remove('mobile-nav-aberto');
+    document.querySelectorAll('#toast-stack .toast').forEach(removerToast);
+    window.fecharModal();
+  });
 
   /* Erros de requisição do HTMX viram toast de aviso */
   document.body.addEventListener('htmx:responseError', function (e) {

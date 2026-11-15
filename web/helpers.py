@@ -60,6 +60,18 @@ def primeiro_erro(form):
     return ""
 
 
+def eh_requisicao_parcial(request):
+    """True quando o HTMX pede só um fragmento (filtros, modais).
+
+    A navegação "boosted" (hx-boost) também envia HX-Request, mas quer a página
+    inteira (o HTMX troca o <body>); por isso o cabeçalho HX-Boosted a exclui.
+    """
+    return (
+        request.headers.get("HX-Request") == "true"
+        and request.headers.get("HX-Boosted") != "true"
+    )
+
+
 def hx_redirect(url):
     resposta = HttpResponse(status=204)
     resposta["HX-Redirect"] = url

@@ -5,6 +5,8 @@ from django.shortcuts import redirect
 
 from usuarios.permissions import usuario_tem_permissao
 
+from .helpers import eh_requisicao_parcial
+
 
 def requer_sessao(view_func):
     """
@@ -37,7 +39,7 @@ def requer_permissao(codigo):
             if not usuario_tem_permissao(request.user, codigo):
                 # Navegação comum: mesmo comportamento do RequirePermissao do React
                 # (volta ao painel). Requisições HTMX/POST seguem barradas com 403.
-                if request.method == "GET" and request.headers.get("HX-Request") != "true":
+                if request.method == "GET" and not eh_requisicao_parcial(request):
                     return redirect("web:painel")
                 from django.core.exceptions import PermissionDenied
 

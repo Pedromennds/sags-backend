@@ -11,6 +11,7 @@ from usuarios.permissions import RequerPermissao, SenhaJaDefinida, usuario_tem_p
 # SenhaJaDefinida, além da permissão granular específica da ação.
 _BASE = [IsAuthenticated, SenhaJaDefinida]
 
+from .conflitos import conflito_da_reserva
 from .models import RegistroAuditoria, Reserva
 from .serializers import RegistroAuditoriaSerializer, ReservaSerializer
 
@@ -36,7 +37,10 @@ class ReservaViewSet(ModelViewSet):
             qs = qs.filter(usuario=self.request.user)
         status_ = self.request.query_params.get("status")
         if status_:
-            qs = qs.filter(status=status_)
+            qs = qs.filter(status__in=status_.split(","))
+        tipo = self.request.query_params.get("tipo")
+        if tipo:
+            qs = qs.filter(tipo=tipo)
         sala = self.request.query_params.get("sala")
         if sala:
             qs = qs.filter(sala_id=sala)
@@ -65,6 +69,9 @@ class ReservaViewSet(ModelViewSet):
         reserva = self.get_object()
         if reserva.status != Reserva.Status.PENDENTE:
             raise ValidationError("Só é possível aprovar uma reserva pendente.")
+        conflito = conflito_da_reserva(reserva)
+        if conflito:
+            raise ValidationError(f"Não é possível aprovar: {conflito}")
         reserva.status = Reserva.Status.CONFIRMADA
         reserva.save(update_fields=["status", "atualizado_em"])
         RegistroAuditoria.objects.create(
@@ -79,7 +86,7 @@ class ReservaViewSet(ModelViewSet):
         if reserva.status != Reserva.Status.PENDENTE:
             raise ValidationError("Só é possível recusar uma reserva pendente.")
         motivo = request.data.get("motivo", "")
-        reserva.status = Reserva.Status.CANCELADA
+        reserva.status = Reserva.Status.RECUSADA
         reserva.save(update_fields=["status", "atualizado_em"])
         RegistroAuditoria.objects.create(
             usuario=request.user, reserva=reserva,
@@ -95,8 +102,8 @@ class ReservaViewSet(ModelViewSet):
         dono = reserva.usuario_id == request.user.id
         if not (dono or usuario_tem_permissao(request.user, "aprovar")):
             raise PermissionDenied("Você só pode cancelar suas próprias reservas.")
-        if reserva.status == Reserva.Status.CANCELADA:
-            raise ValidationError("Essa reserva já está cancelada.")
+        if reserva.status in Reserva.STATUS_INATIVOS:
+            raise ValidationError("Essa reserva já está cancelada ou foi recusada.")
         motivo = request.data.get("motivo", "")
         reserva.status = Reserva.Status.CANCELADA
         reserva.save(update_fields=["status", "atualizado_em"])

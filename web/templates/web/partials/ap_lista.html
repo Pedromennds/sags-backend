@@ -1,7 +1,10 @@
-{% load web_extras %}{% if oob %}<p class="topbar-subtitle" id="ap-subtitulo" hx-swap-oob="true">{{ subtitulo }}</p>{% endif %}
+{% load web_extras %}{% if oob %}
+<div class="ap-filtros" id="ap-filtros" hx-swap-oob="true">{% include "web/partials/ap_chips.html" %}</div>
+<p class="topbar-subtitle" id="ap-subtitulo" hx-swap-oob="true">{{ subtitulo }}</p>
+{% endif %}
 {% if not itens %}
 <div class="card empty-state">
-  <p>Nenhuma solicitação pendente encontrada.</p>
+  <p>Nenhuma solicitação {% if filtro_status == "aprovada" %}aprovada{% elif filtro_status == "recusada" %}recusada{% else %}pendente{% endif %} encontrada.</p>
 </div>
 {% else %}
 <div class="ap-lista">
@@ -21,7 +24,11 @@
             {% if r.tipo == "fixa" %}{{ r.get_dia_semana_display }}{% else %}{{ r.data|data_curta }}{% endif %} · <!-- -->{{ r.horario }}
           </span>
         </div>
+        {% if i.conflito %}
+        <p class="ap-conflito">{% icon "triangle-alert" 13 %} {{ i.conflito }}</p>
+        {% endif %}
       </div>
+      {% if filtro_status == "pendente" %}
       <span class="ap-espera {% if i.atrasada %}is-atrasada{% endif %}">
         {% if i.atrasada %}{% icon "triangle-alert" 13 %}{% endif %}
         Aguardando há <!-- -->{{ i.espera }}
@@ -32,9 +39,14 @@
         </button>
         <form method="post" action="{% url 'web:reserva_aprovar' r.id %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-primary btn-sm">{% icon "check" 14 %} Aprovar</button>
+          <button type="submit" class="btn btn-primary btn-sm" {% if i.conflito %}disabled title="Há conflito neste horário"{% endif %}>{% icon "check" 14 %} Aprovar</button>
         </form>
       </div>
+      {% else %}
+      <span class="ap-decisao {% if filtro_status == 'recusada' %}is-recusada{% else %}is-aprovada{% endif %}">
+        {% if filtro_status == "recusada" %}Recusada{% else %}Aprovada{% endif %} em {{ r.atualizado_em|date:"d/m/Y" }}
+      </span>
+      {% endif %}
     </div>
   </div>
   {% endwith %}

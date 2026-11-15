@@ -14,7 +14,7 @@
         Este é o seu primeiro acesso. Por segurança, defina uma senha só sua antes de continuar.
       </p>
 
-      <form method="post" class="login-form">
+      <form method="post" class="login-form" hx-boost="false">
         {% csrf_token %}
         <div class="field">
           <label for="senhaAtual">Senha inicial (recebida da PROGRAD)</label>

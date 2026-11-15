@@ -2,7 +2,10 @@
 {% block content %}
 {% include "web/partials/topbar.html" with titulo="Painel administrativo" subtitulo="Gerencie salas, calendário, usuários e a grade fixa do semestre" %}
 <div class="page-body">
-  {% include "web/partials/admin_select.html" %}
+  <div class="admin-cabecalho">
+    {% include "web/partials/admin_select.html" %}
+    {% block admin_acao %}{% endblock %}
+  </div>
   {% block admin_content %}{% endblock %}
 </div>
 {% endblock %}

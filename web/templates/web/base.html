@@ -13,8 +13,9 @@
   <link rel="stylesheet" href="{% static 'web/css/sags.css' %}">
   <title>SAGS · Sistema de Alocação e Gerenciamento de Salas</title>
   <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  <script src="{% static 'web/js/sags.js' %}" defer></script>
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body hx-boost="true" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block body %}
   <div class="app-shell">
     <header class="topnav">
@@ -48,11 +49,11 @@
                 <span class="user-menu-papel">{{ user.papel }}</span>
               </div>
               <a href="{% url 'web:perfil' %}" class="user-menu-item" role="menuitem">{% icon "circle-user" 16 %} Meu perfil</a>
-              <form method="post" action="{% url 'web:logout' %}">
+              <form method="post" action="{% url 'web:logout' %}" hx-boost="false">
                 {% csrf_token %}
                 <button type="submit" class="user-menu-item" role="menuitem">{% icon "repeat" 16 %} Entrar com outra conta</button>
               </form>
-              <form method="post" action="{% url 'web:logout' %}">
+              <form method="post" action="{% url 'web:logout' %}" hx-boost="false">
                 {% csrf_token %}
                 <button type="submit" class="user-menu-item is-perigo" role="menuitem">{% icon "log-out" 16 %} Sair</button>
               </form>
@@ -85,7 +86,7 @@
       </ul>
       {% endif %}
 
-      <form method="post" action="{% url 'web:logout' %}">
+      <form method="post" action="{% url 'web:logout' %}" hx-boost="false">
         {% csrf_token %}
         <button type="submit" class="mobile-nav-sair">{% icon "log-out" 16 %} Sair da conta</button>
       </form>
@@ -116,6 +117,5 @@
     <span data-tipo="fechar">{% icon "x" 13 %}</span>
   </template>
 
-  <script src="{% static 'web/js/sags.js' %}"></script>
 </body>
 </html>

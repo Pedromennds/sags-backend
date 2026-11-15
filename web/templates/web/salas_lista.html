@@ -3,7 +3,7 @@
 {% block content %}
 {% include "web/partials/topbar.html" with titulo="Salas" subtitulo=subtitulo subtitulo_id="salas-subtitulo" %}
 <div class="page-body">
-  <form class="salas-filtros card" id="salas-form" action="{% url 'web:salas_lista' %}" method="get" onsubmit="return false">
+  <form class="salas-filtros card" id="salas-form" action="{% url 'web:salas_lista' %}" method="get" onsubmit="return false" hx-boost="false">
     <div class="salas-busca">
       {% icon "search" 16 %}
       <input type="text" name="busca" placeholder="Buscar por número da sala (ex: 205)" value="{{ filtro_busca }}"

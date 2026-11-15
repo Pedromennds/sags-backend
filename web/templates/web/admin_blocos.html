@@ -1,12 +1,14 @@
 {% extends "web/admin_base.html" %}
 {% load web_extras %}
-{% block admin_content %}
-<div class="as-toolbar">
+{% block admin_acao %}
+<div class="admin-acao">
   <button type="button" class="btn btn-primary" hx-get="{% url 'web:admin_bloco_novo' %}" hx-target="#modal" hx-swap="innerHTML">
     {% icon "plus" 16 %} Novo bloco
   </button>
 </div>
+{% endblock %}
 
+{% block admin_content %}
 <div class="bd-lista">
   {% for bloco in blocos %}
   <div class="card bd-item">

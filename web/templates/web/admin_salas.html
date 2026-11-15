@@ -1,12 +1,14 @@
 {% extends "web/admin_base.html" %}
 {% load web_extras %}
-{% block admin_content %}
-<div class="as-toolbar">
+{% block admin_acao %}
+<div class="admin-acao">
   <button type="button" class="btn btn-primary" hx-get="{% url 'web:admin_sala_nova' %}" hx-target="#modal" hx-swap="innerHTML" {% if not blocos %}disabled{% endif %}>
     {% icon "plus" 16 %} Nova sala
   </button>
 </div>
+{% endblock %}
 
+{% block admin_content %}
 <div class="card as-table-card">
   <p class="scroll-hint">Arraste para o lado para ver todas as colunas →</p>
   <table class="as-table">
