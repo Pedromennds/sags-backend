@@ -1,0 +1,27 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <form class="card reserva-modal confirm-dialog" method="post" action="{{ acao_url }}" role="alertdialog" aria-modal="true">
+    {% csrf_token %}
+    <div class="reserva-modal-head">
+      <h3>{{ titulo }}</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()" aria-label="Fechar">{% icon "x" 16 %}</button>
+    </div>
+
+    <div class="confirm-dialog-alerta">
+      {% icon "triangle-alert" 18 %}
+      <p>{{ mensagem }}</p>
+    </div>
+
+    {% if exigir_motivo %}
+    <div class="field">
+      <label for="confirm-motivo">{{ rotulo_motivo }}</label>
+      <textarea id="confirm-motivo" name="motivo" rows="3" autofocus placeholder="{{ placeholder_motivo }}" oninput="validarMotivo(this)"></textarea>
+    </div>
+    {% endif %}
+
+    <div class="reserva-modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="fecharModal()">Voltar</button>
+      <button type="submit" class="btn btn-perigo" {% if exigir_motivo %}disabled data-requer-motivo{% endif %}>{{ texto_confirmar }}</button>
+    </div>
+  </form>
+</div>

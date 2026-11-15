@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block content %}
+{% include "web/partials/topbar.html" with titulo="Solicitações de aprovação" subtitulo=subtitulo subtitulo_id="ap-subtitulo" %}
+<div class="page-body">
+  <div class="salas-busca ap-busca card">
+    {% icon "search" 16 %}
+    <input type="text" name="busca" placeholder="Buscar por sala, solicitante ou motivo" value="{{ filtro_busca }}" autocomplete="off"
+           hx-get="{% url 'web:aprovacoes' %}" hx-trigger="input changed delay:250ms" hx-target="#ap-resultado">
+  </div>
+
+  <div id="ap-resultado">
+    {% include "web/partials/ap_lista.html" %}
+  </div>
+</div>
+{% endblock %}

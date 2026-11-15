@@ -1,0 +1,45 @@
+{% extends "web/admin_base.html" %}
+{% load web_extras %}
+{% block admin_content %}
+<div class="as-toolbar">
+  <button type="button" class="btn btn-primary" hx-get="{% url 'web:admin_sala_nova' %}" hx-target="#modal" hx-swap="innerHTML" {% if not blocos %}disabled{% endif %}>
+    {% icon "plus" 16 %} Nova sala
+  </button>
+</div>
+
+<div class="card as-table-card">
+  <p class="scroll-hint">Arraste para o lado para ver todas as colunas →</p>
+  <table class="as-table">
+    <thead>
+      <tr>
+        <th>Sala</th>
+        <th>Bloco</th>
+        <th>Capacidade</th>
+        <th>Recursos</th>
+        <th>Status</th>
+        <th aria-label="Ações"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sala in salas %}
+      <tr>
+        <td class="as-numero">{{ sala.numero }}</td>
+        <td>{{ sala.bloco.nome }}</td>
+        <td>{{ sala.capacidade }}<!-- --> pessoas</td>
+        <td class="as-recursos-col">{% if sala.projetor and sala.ar_condicionado %}Projetor, Ar-condicionado{% elif sala.projetor %}Projetor{% elif sala.ar_condicionado %}Ar-condicionado{% else %}<span class="sala-sem-recurso">—</span>{% endif %}</td>
+        <td>
+          <span class="badge badge-{% if sala.status == 'manutencao' %}manutencao{% else %}disponivel{% endif %}">
+            <span class="badge-dot"></span>
+            {% if sala.status == 'manutencao' %}Manutenção{% else %}Disponível{% endif %}
+          </span>
+        </td>
+        <td class="as-acoes">
+          <button type="button" class="btn-ghost as-icon-btn" aria-label="Editar" hx-get="{% url 'web:admin_sala_editar' sala.id %}" hx-target="#modal" hx-swap="innerHTML">{% icon "pencil" 15 %}</button>
+          <button type="button" class="btn-danger-ghost as-icon-btn" aria-label="Remover" hx-get="{% url 'web:admin_sala_excluir' sala.id %}" hx-target="#modal" hx-swap="innerHTML">{% icon "trash-2" 15 %}</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <div class="card reserva-modal gu-modal">
+    <div class="reserva-modal-head">
+      <h3>{% if usuario %}Editar usuário{% else %}Novo usuário{% endif %}</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
+    </div>
+    <form hx-post="{% if usuario %}{% url 'web:usuario_editar' usuario.id %}{% else %}{% url 'web:usuario_novo' %}{% endif %}" hx-target="#modal" hx-swap="innerHTML">
+      {% csrf_token %}
+      <div class="field">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" required placeholder="Nome completo" value="{{ form.nome.value|default_if_none:'' }}">
+      </div>
+      <div class="field">
+        <label for="email">E-mail institucional</label>
+        {% if usuario %}
+        <input id="email" type="email" disabled placeholder="nome@ufcat.edu.br" value="{{ usuario.email }}">
+        <p class="login-aviso">O e-mail não pode ser alterado depois de criado.</p>
+        {% else %}
+        <input id="email" name="email" type="email" required placeholder="nome@ufcat.edu.br" value="{{ form.email.value|default_if_none:'' }}">
+        {% endif %}
+      </div>
+      {% if not usuario %}
+      <div class="field">
+        <label for="senhaInicial">Senha inicial</label>
+        <input id="senhaInicial" name="senha_inicial" type="password" required minlength="8" placeholder="Mínimo de 8 caracteres" autocomplete="new-password">
+        <p class="login-aviso">Repasse essa senha ao usuário — ele(a) será obrigado(a) a trocá-la no primeiro acesso.</p>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="papel">Papel</label>
+        <input id="papel" name="papel" required placeholder="Ex: Docente, Secretaria de curso, Setor PROGRAD" value="{{ form.papel.value|default_if_none:'' }}">
+      </div>
+      <div class="field">
+        <label>{% icon "shield-check" 14 "" "vertical-align:-2px;margin-right:4px" %}Permissões</label>
+        <div class="checkbox-group">
+          {% for perm in permissoes %}
+          <label class="checkbox-row">
+            <input type="checkbox" name="permissoes" value="{{ perm.id }}" {% if perm.id in selecionadas %}checked{% endif %}>
+            <span>{{ perm.nome }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+      <div class="reserva-modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar usuário</button>
+      </div>
+    </form>
+  </div>
+</div>

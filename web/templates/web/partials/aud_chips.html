@@ -1,0 +1,4 @@
+{% for f in filtros_acao %}
+<button type="button" class="mr-filtro-chip {% if filtro_acao == f.id %}is-active{% endif %}"
+        hx-get="{% url 'web:auditoria' %}?acao={{ f.id }}" hx-target="#aud-resultado">{{ f.label }}</button>
+{% endfor %}

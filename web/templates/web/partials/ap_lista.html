@@ -1,0 +1,43 @@
+{% load web_extras %}{% if oob %}<p class="topbar-subtitle" id="ap-subtitulo" hx-swap-oob="true">{{ subtitulo }}</p>{% endif %}
+{% if not itens %}
+<div class="card empty-state">
+  <p>Nenhuma solicitação pendente encontrada.</p>
+</div>
+{% else %}
+<div class="ap-lista">
+  {% for i in itens %}
+  {% with r=i.reserva %}
+  <div id="reserva-{{ r.id }}" class="card ap-item {% if destacar_id == r.id %}is-destacado{% endif %}">
+    <div class="ap-linha">
+      <div class="ap-info">
+        <div class="ap-titulo-row">
+          <p class="ap-motivo">{% if r.tipo == "fixa" %}{{ r.codigo_materia }} · {{ r.nome_materia }}{% else %}{{ r.motivo }}{% endif %}</p>
+          <span class="ap-tipo-tag {% if r.tipo == 'fixa' %}is-fixa{% else %}is-avulsa{% endif %}">{% if r.tipo == "fixa" %}Aula fixa{% else %}Avulsa{% endif %}</span>
+        </div>
+        <p class="ap-solicitante">{% if r.tipo == "fixa" %}Professor responsável: {{ r.professor_responsavel }}{% else %}Solicitado por {{ r.usuario.nome }}{% endif %}</p>
+        <div class="ap-meta">
+          <span>{% icon "map-pin" 13 %} Sala <!-- -->{{ r.sala.numero }}<!-- --> · <!-- -->{{ r.sala.bloco.nome }}</span>
+          <span>
+            {% if r.tipo == "fixa" %}{{ r.get_dia_semana_display }}{% else %}{{ r.data|data_curta }}{% endif %} · <!-- -->{{ r.horario }}
+          </span>
+        </div>
+      </div>
+      <span class="ap-espera {% if i.atrasada %}is-atrasada{% endif %}">
+        {% if i.atrasada %}{% icon "triangle-alert" 13 %}{% endif %}
+        Aguardando há <!-- -->{{ i.espera }}
+      </span>
+      <div class="ap-actions">
+        <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:reserva_recusar' r.id %}" hx-target="#modal" hx-swap="innerHTML">
+          {% icon "x" 14 %} Recusar
+        </button>
+        <form method="post" action="{% url 'web:reserva_aprovar' r.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">{% icon "check" 14 %} Aprovar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+{% endif %}

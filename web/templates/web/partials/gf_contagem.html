@@ -1,0 +1,1 @@
+{% load web_extras %}{{ completas }} completas {% if incompletas > 0 %}· {{ incompletas }} incompletas{% endif %}{% if oob %}<button type="submit" id="gf-publicar" class="btn btn-primary" hx-swap-oob="outerHTML" {% if completas == 0 %}disabled{% endif %}>{% icon "send" 15 %} Publicar grade do semestre</button>{% endif %}

@@ -25,4 +25,9 @@ urlpatterns = [
     path("api/", include("salas.urls")),
     path("api/", include("calendario.urls")),
     path("api/", include("reservas.urls")),
+    # Versão HTMX (server-rendered), lado a lado com a API usada pelo React.
+    path("htmx/", include("web.urls")),
 ]
+
+# 404 com a mesma tela do React para as rotas /htmx/ (a API segue com a resposta padrão).
+handler404 = "web.views.pagina_nao_encontrada"

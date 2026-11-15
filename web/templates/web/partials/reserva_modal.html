@@ -1,0 +1,69 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <div class="card reserva-modal">
+    <div class="reserva-modal-head">
+      <h3>Reservar horário</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
+    </div>
+    <p class="reserva-modal-resumo">
+      Sala {{ sala.numero }} · {{ dia_rotulo }} · {{ horario.inicio|time:"H:i:s" }}–{{ horario.fim|time:"H:i:s" }}
+    </p>
+
+    <div class="reserva-tipo-toggle">
+      <button type="button" class="{% if tipo == 'avulsa' %}is-ativo{% endif %}"
+              hx-get="{% url 'web:sala_reservar' sala.id %}?dia={{ dia }}&horario={{ horario.id }}&tipo=avulsa"
+              hx-include="[name='data']" hx-target="#modal" hx-swap="innerHTML">
+        Solicitação avulsa
+      </button>
+      <button type="button" class="{% if tipo == 'fixa' %}is-ativo{% endif %}"
+              hx-get="{% url 'web:sala_reservar' sala.id %}?dia={{ dia }}&horario={{ horario.id }}&tipo=fixa"
+              hx-include="[name='data']" hx-target="#modal" hx-swap="innerHTML">
+        Aula fixa (semestral)
+      </button>
+    </div>
+
+    <form id="reserva-form" hx-post="{% url 'web:sala_reservar' sala.id %}" hx-target="#modal" hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="tipo" value="{{ tipo }}">
+      <input type="hidden" name="dia" value="{{ dia }}">
+      <input type="hidden" name="horario" value="{{ horario.id }}">
+
+      {% if tipo == 'avulsa' %}
+      <div class="field">
+        <label for="data">Data da reserva</label>
+        <input id="data" name="data" type="date" value="{{ valores.data }}" min="{{ hoje_iso }}"
+               hx-get="{% url 'web:sala_reserva_aviso' sala.id %}" hx-trigger="change"
+               hx-include="#reserva-form" hx-target="#reserva-aviso" hx-swap="outerHTML">
+      </div>
+      {% include "web/partials/reserva_aviso.html" %}
+      <div class="field">
+        <label for="motivo">Motivo da solicitação</label>
+        <textarea id="motivo" name="motivo" rows="3" placeholder="Ex: Apresentação de projeto final, monitoria, reunião de colegiado…">{{ valores.motivo }}</textarea>
+      </div>
+      {% else %}
+      <p class="reserva-modal-aviso">A grade fixa vale para todo o semestre e tem prioridade máxima sobre solicitações avulsas.</p>
+      <div class="field">
+        <label for="codigoMateria">Código da matéria</label>
+        <input id="codigoMateria" name="codigo_materia" placeholder="Ex: ESW202" value="{{ valores.codigo_materia }}">
+      </div>
+      <div class="field">
+        <label for="nomeMateria">Nome da matéria</label>
+        <input id="nomeMateria" name="nome_materia" placeholder="Ex: Engenharia de Software II" value="{{ valores.nome_materia }}">
+      </div>
+      <div class="field">
+        <label for="professorResponsavel">Professor responsável</label>
+        <input id="professorResponsavel" name="professor_responsavel" placeholder="Nome do professor" value="{{ valores.professor_responsavel }}">
+      </div>
+      {% endif %}
+
+      {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+
+      <div class="reserva-modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+        <button type="submit" id="reserva-enviar" class="btn btn-primary" disabled>
+          {% if tipo == 'fixa' %}Cadastrar aula fixa{% else %}Enviar solicitação{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

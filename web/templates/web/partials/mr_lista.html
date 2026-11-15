@@ -1,0 +1,35 @@
+{% load web_extras %}{% if oob %}
+<div class="mr-filtros" id="mr-filtros" hx-swap-oob="true">{% include "web/partials/mr_chips.html" %}</div>
+<p class="topbar-subtitle" id="mr-subtitulo" hx-swap-oob="true">{{ subtitulo }}</p>
+{% endif %}
+{% for r in reservas %}
+<div class="card mr-item">
+  <div class="mr-item-main">
+    <div class="mr-item-titulo">
+      <p class="mr-finalidade">{% if r.tipo == "fixa" %}{{ r.nome_materia }}{% else %}{{ r.motivo }}{% endif %}</p>
+      <span class="mr-tipo-tag {% if r.tipo == 'fixa' %}is-fixa{% else %}is-avulsa{% endif %}">{% if r.tipo == "fixa" %}Aula fixa{% else %}Avulsa{% endif %}</span>
+    </div>
+    {% if r.tipo == "fixa" %}
+    <p class="mr-materia-info">{{ r.codigo_materia }} · Prof. {{ r.professor_responsavel }}</p>
+    {% endif %}
+    <div class="mr-meta">
+      <span>{% icon "map-pin" 13 %} {{ r.sala.numero }} · {{ r.sala.bloco.nome }}</span>
+      <span>
+        {% icon "clock-3" 13 %}{{ " " }}{% if r.tipo == "fixa" %}{{ r.get_dia_semana_display }} (toda semana){% else %}{{ r.data|data_longa }}{% endif %} · {{ r.horario }}
+      </span>
+    </div>
+  </div>
+  <div class="mr-item-actions">
+    {% if r.status == "confirmada" or r.status == "pendente" %}
+    <button type="button" class="mr-btn-cancelar" hx-get="{% url 'web:reserva_cancelar' r.id %}" hx-target="#modal" hx-swap="innerHTML">Cancelar</button>
+    {% else %}
+    <span class="badge badge-{{ r.status }}"><span class="badge-dot"></span>{{ r.get_status_display }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% if not reservas %}
+<div class="card empty-state">
+  <p>Nenhuma reserva encontrada com esse filtro.</p>
+</div>
+{% endif %}

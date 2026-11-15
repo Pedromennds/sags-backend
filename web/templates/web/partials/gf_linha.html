@@ -1,0 +1,31 @@
+{% load web_extras %}
+<tr>
+  <td>
+    <select name="sala">
+      <option value="">Selecione</option>
+      {% for bloco in blocos_salas %}
+      <optgroup label="{{ bloco.nome }}">
+        {% for s in bloco.salas_lista %}<option value="{{ s.id }}" {% if linha.sala == s.id|stringformat:"s" %}selected{% endif %}>{{ s.numero }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+  </td>
+  <td>
+    <select name="dia">
+      <option value="">Selecione</option>
+      {% for sigla, rotulo in dias %}<option value="{{ sigla }}" {% if linha.dia == sigla %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </td>
+  <td>
+    <select name="horario">
+      <option value="">Selecione</option>
+      {% for h in horarios %}<option value="{{ h.id }}" {% if linha.horario == h.id|stringformat:"s" %}selected{% endif %}>{{ h.inicio|time:"H:i:s" }}–{{ h.fim|time:"H:i:s" }}</option>{% endfor %}
+    </select>
+  </td>
+  <td><input name="codigo" value="{{ linha.codigo }}" placeholder="ESW202"></td>
+  <td><input name="materia" value="{{ linha.materia }}" placeholder="Nome da matéria"></td>
+  <td><input name="professor" value="{{ linha.professor }}" placeholder="Professor"></td>
+  <td>
+    <button type="button" class="btn-danger-ghost as-icon-btn" aria-label="Remover linha" onclick="removerLinhaGf(this)">{% icon "trash-2" 14 %}</button>
+  </td>
+</tr>

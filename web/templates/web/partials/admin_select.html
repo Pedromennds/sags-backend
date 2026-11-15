@@ -1,0 +1,16 @@
+{% load web_extras %}
+<div class="admin-select-wrap">
+  <label class="admin-select-label" for="secao-administrativa">Seção administrativa</label>
+  <div class="admin-select" id="admin-select">
+    <button id="secao-administrativa" type="button" class="admin-select-trigger"
+            onclick="document.getElementById('admin-select').classList.toggle('is-aberto')">
+      <span>{% for s in secoes_admin %}{% if s.id == secao_ativa %}{{ s.label }}{% endif %}{% endfor %}</span>
+      {% icon "chevron-down" 16 %}
+    </button>
+    <ul class="admin-select-menu">
+      {% for s in secoes_admin %}
+      <li><a href="{{ s.url }}" class="admin-select-item {% if s.id == secao_ativa %}is-active{% endif %}">{{ s.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>

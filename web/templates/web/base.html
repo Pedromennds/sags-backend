@@ -1,0 +1,121 @@
+{% load static web_extras %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="{% static 'web/img/icon-192.png' %}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FF6F0E">
+  <meta name="description" content="SAGS — Sistema de Alocação e Gerenciamento de Salas do campus de Catalão (UFCAT).">
+  <link rel="apple-touch-icon" href="{% static 'web/img/icon-192.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'web/css/sags.css' %}">
+  <title>SAGS · Sistema de Alocação e Gerenciamento de Salas</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block body %}
+  <div class="app-shell">
+    <header class="topnav">
+      <div class="topnav-inner">
+        <div class="topnav-left">
+          <button class="topnav-menu-btn" type="button" onclick="document.body.classList.toggle('mobile-nav-aberto')" aria-label="Abrir menu">{% icon "menu" 20 %}</button>
+          <a href="{% url 'web:painel' %}" class="topnav-brand" aria-label="UFCAT — ir para o painel">
+            <img src="{% static 'web/img/ufcat-logo.png' %}" alt="UFCAT" class="topnav-brand-logo">
+          </a>
+        </div>
+
+        <nav class="topnav-tabs">
+          {% for aba in abas_nav %}
+          <a href="{{ aba.url }}" class="topnav-tab {% if aba.ativa %}is-active{% endif %}">{{ aba.label }}</a>
+          {% endfor %}
+        </nav>
+
+        <div class="topnav-right">
+          <div class="user-menu" id="user-menu">
+            <button type="button" class="user-menu-trigger" aria-haspopup="menu" aria-expanded="false"
+                    onclick="var m=document.getElementById('user-menu-painel');var a=m.classList.toggle('is-aberto');this.setAttribute('aria-expanded',a);">
+              <span class="user-menu-nome">{{ user.nome|primeiro_nome }}</span>
+              <span class="user-menu-avatar">{{ user.nome|iniciais }}</span>
+              {% icon "chevron-down" 16 "user-menu-seta" %}
+            </button>
+
+            <div class="user-menu-painel" id="user-menu-painel" role="menu">
+              <div class="user-menu-cabecalho">
+                <strong>{{ user.nome }}</strong>
+                <span>{{ user.email }}</span>
+                <span class="user-menu-papel">{{ user.papel }}</span>
+              </div>
+              <a href="{% url 'web:perfil' %}" class="user-menu-item" role="menuitem">{% icon "circle-user" 16 %} Meu perfil</a>
+              <form method="post" action="{% url 'web:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="user-menu-item" role="menuitem">{% icon "repeat" 16 %} Entrar com outra conta</button>
+              </form>
+              <form method="post" action="{% url 'web:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="user-menu-item is-perigo" role="menuitem">{% icon "log-out" 16 %} Sair</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-nav-backdrop" onclick="document.body.classList.remove('mobile-nav-aberto')"></div>
+    <div class="mobile-nav">
+      <div class="mobile-nav-brand">
+        <img src="{% static 'web/img/ufcat-logo.png' %}" alt="UFCAT" class="mobile-nav-logo">
+        <strong>{{ user.nome }}</strong>
+      </div>
+
+      <p class="mobile-nav-label">Navegação</p>
+      <ul>
+        {% for aba in abas_nav %}
+        <li><a href="{{ aba.url }}" class="mobile-nav-link {% if aba.ativa %}is-active{% endif %}">{{ aba.label }}</a></li>
+        {% endfor %}
+      </ul>
+
+      {% if secoes_admin %}
+      <p class="mobile-nav-label">Seções administrativas</p>
+      <ul>
+        {% for s in secoes_admin %}
+        <li><a href="{{ s.url }}" class="mobile-nav-link {% if s.id == secao_ativa %}is-active{% endif %}">{{ s.label }}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <form method="post" action="{% url 'web:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="mobile-nav-sair">{% icon "log-out" 16 %} Sair da conta</button>
+      </form>
+    </div>
+
+    <main class="app-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% endblock %}
+
+  <div id="modal"></div>
+
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite">
+    {% for message in messages %}
+    <div class="toast toast-{% if message.level_tag == 'success' %}sucesso{% elif message.level_tag == 'info' %}info{% else %}aviso{% endif %}">
+      {% if message.level_tag == 'success' %}{% icon "circle-check" 16 %}{% elif message.level_tag == 'info' %}{% icon "info" 16 %}{% else %}{% icon "triangle-alert" 16 %}{% endif %}
+      <p>{{ message }}</p>
+      <button class="toast-close" type="button" aria-label="Fechar aviso">{% icon "x" 13 %}</button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <template id="tpl-toast-icones">
+    <span data-tipo="sucesso">{% icon "circle-check" 16 %}</span>
+    <span data-tipo="info">{% icon "info" 16 %}</span>
+    <span data-tipo="aviso">{% icon "triangle-alert" 16 %}</span>
+    <span data-tipo="fechar">{% icon "x" 13 %}</span>
+  </template>
+
+  <script src="{% static 'web/js/sags.js' %}"></script>
+</body>
+</html>

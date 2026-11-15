@@ -1,0 +1,47 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <div class="card reserva-modal">
+    <div class="reserva-modal-head">
+      <h3>Nova exceção de calendário</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
+    </div>
+    <form hx-post="{% url 'web:calendario_nova' %}" hx-target="#modal" hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="mes" value="{{ mes_param }}">
+      <div class="field">
+        <label for="titulo">Título</label>
+        <input id="titulo" name="titulo" required placeholder="Ex: Feriado de Corpus Christi" value="{{ form.titulo.value|default_if_none:'' }}">
+      </div>
+      <div class="field">
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo">
+          <option value="feriado" {% if form.tipo.value == 'feriado' or not form.tipo.value %}selected{% endif %}>Feriado</option>
+          <option value="evento" {% if form.tipo.value == 'evento' %}selected{% endif %}>Evento</option>
+          <option value="bloqueio" {% if form.tipo.value == 'bloqueio' %}selected{% endif %}>Bloqueio</option>
+        </select>
+      </div>
+      <div class="cal-datas-row">
+        <div class="field">
+          <label for="dataInicio">Data inicial</label>
+          <input id="dataInicio" name="data_inicio" type="date" required value="{{ form.data_inicio.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="dataFim">Data final</label>
+          <input id="dataFim" name="data_fim" type="date" required value="{{ form.data_fim.value|default_if_none:'' }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="escopo">Escopo</label>
+        <select id="escopo" name="bloco">
+          <option value="">Todos os blocos</option>
+          {% for b in blocos %}<option value="{{ b.id }}" {% if form.bloco.value|stringformat:"s" == b.id|stringformat:"s" %}selected{% endif %}>{{ b.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+      <div class="reserva-modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar exceção</button>
+      </div>
+    </form>
+  </div>
+</div>

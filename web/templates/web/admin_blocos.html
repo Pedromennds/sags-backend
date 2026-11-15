@@ -1,0 +1,25 @@
+{% extends "web/admin_base.html" %}
+{% load web_extras %}
+{% block admin_content %}
+<div class="as-toolbar">
+  <button type="button" class="btn btn-primary" hx-get="{% url 'web:admin_bloco_novo' %}" hx-target="#modal" hx-swap="innerHTML">
+    {% icon "plus" 16 %} Novo bloco
+  </button>
+</div>
+
+<div class="bd-lista">
+  {% for bloco in blocos %}
+  <div class="card bd-item">
+    <span class="bd-icon">{% icon "building-2" 24 %}</span>
+    <div class="bd-info">
+      <p class="bd-nome">{{ bloco.nome }}</p>
+      <p class="bd-detalhe">{{ bloco.total_salas|texto_salas_associadas }} · {{ bloco.andares }} andares</p>
+    </div>
+    <div class="bd-acoes">
+      <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:admin_bloco_editar' bloco.id %}" hx-target="#modal" hx-swap="innerHTML">Editar</button>
+      <button type="button" class="btn btn-danger-ghost-outline btn-sm" hx-get="{% url 'web:admin_bloco_excluir' bloco.id %}" hx-target="#modal" hx-swap="innerHTML">Excluir</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

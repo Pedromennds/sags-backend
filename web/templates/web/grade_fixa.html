@@ -1,0 +1,60 @@
+{% extends "web/admin_base.html" %}
+{% load web_extras %}
+{% block admin_content %}
+<div class="grade-fixa-page">
+  <div class="card gf-import-card">
+    <div class="section-heading">
+      <div>
+        <h2>{% icon "cloud-upload" 15 "" "vertical-align:-2px;margin-right:6px" %}Importar em massa</h2>
+        <p>Uma aula por linha: sala, dia, id do horário, código, nome da matéria, professor — separados por vírgula.</p>
+      </div>
+    </div>
+    <form id="gf-importar" hx-post="{% url 'web:grade_fixa_importar' %}" hx-target="#gf-linhas" hx-swap="innerHTML">
+      {% csrf_token %}
+      <textarea class="gf-csv-textarea" name="csv" rows="3" placeholder="205,seg,2,ESW202,Engenharia de Software II,Luanna Lobato&#10;109,ter,8,EDA101,Estrutura de Dados,Thiago Bittar"></textarea>
+      <button type="submit" class="btn btn-secondary">Importar linhas</button>
+    </form>
+  </div>
+
+  <div class="card gf-table-card">
+    <form id="gf-form" method="post" action="{% url 'web:grade_fixa_publicar' %}"
+          hx-post="{% url 'web:grade_fixa_contagem' %}" hx-trigger="input delay:300ms, change" hx-target="#gf-contagem" hx-swap="innerHTML">
+      {% csrf_token %}
+      <div class="section-heading">
+        <div>
+          <h2>Aulas a cadastrar</h2>
+          <p id="gf-contagem">{% include "web/partials/gf_contagem.html" %}</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" hx-get="{% url 'web:grade_fixa_linha' %}" hx-target="#gf-linhas" hx-swap="beforeend" hx-trigger="click" hx-on::after-request="htmx.trigger('#gf-form','change')">{% icon "plus" 14 %} Adicionar linha</button>
+      </div>
+
+      <div class="gf-table-scroll">
+        <p class="scroll-hint">Arraste para o lado para ver todas as colunas →</p>
+        <table class="gf-table">
+          <thead>
+            <tr>
+              <th>Sala</th>
+              <th>Dia</th>
+              <th>Horário</th>
+              <th>Código</th>
+              <th>Matéria</th>
+              <th>Professor</th>
+              <th aria-label="Remover"></th>
+            </tr>
+          </thead>
+          <tbody id="gf-linhas">
+            {% include "web/partials/gf_linhas.html" %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="gf-publicar-row">
+        <p>Cada linha completa é cadastrada como uma aula fixa recorrente — se a sala/dia/horário já estiver ocupado, aquela linha falha e as demais seguem normalmente.</p>
+        <button type="submit" id="gf-publicar" class="btn btn-primary" {% if completas == 0 %}disabled{% endif %}>
+          {% icon "send" 15 %} Publicar grade do semestre
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

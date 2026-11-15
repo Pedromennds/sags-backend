@@ -1,0 +1,56 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <div class="card reserva-modal">
+    <div class="reserva-modal-head">
+      <h3>{% if sala %}Editar sala{% else %}Nova sala{% endif %}</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
+    </div>
+    <form hx-post="{% if sala %}{% url 'web:admin_sala_editar' sala.id %}{% else %}{% url 'web:admin_sala_nova' %}{% endif %}" hx-target="#modal" hx-swap="innerHTML">
+      {% csrf_token %}
+      <div class="field">
+        <label for="numero">Número da sala</label>
+        <input id="numero" name="numero" required placeholder="Ex: 205" value="{{ form.numero.value|default_if_none:'' }}">
+      </div>
+      <div class="field">
+        <label for="bloco">Bloco didático</label>
+        <select id="bloco" name="bloco">
+          {% for b in blocos %}<option value="{{ b.id }}" {% if form.bloco.value|stringformat:"s" == b.id|stringformat:"s" %}selected{% endif %}>{{ b.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="andar">Andar</label>
+        <input id="andar" name="andar" type="number" min="1" required value="{{ form.andar.value|default_if_none:1 }}">
+      </div>
+      <div class="field">
+        <label for="capacidade">Capacidade máxima</label>
+        <input id="capacidade" name="capacidade" type="number" min="1" required value="{{ form.capacidade.value|default_if_none:40 }}">
+      </div>
+      <div class="field">
+        <label>Recursos</label>
+        <div class="checkbox-group">
+          <label class="checkbox-row">
+            <input type="checkbox" name="projetor" {% if form.projetor.value %}checked{% endif %}>
+            <span>Projetor</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" name="ar_condicionado" {% if form.ar_condicionado.value %}checked{% endif %}>
+            <span>Ar-condicionado</span>
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" onchange="document.getElementById('aviso-manutencao').hidden = this.value !== 'manutencao'">
+          <option value="disponivel" {% if form.status.value != 'manutencao' %}selected{% endif %}>Disponível</option>
+          <option value="manutencao" {% if form.status.value == 'manutencao' %}selected{% endif %}>Em manutenção</option>
+        </select>
+        <p class="as-aviso-manutencao" id="aviso-manutencao" {% if form.status.value != 'manutencao' %}hidden{% endif %}>{% icon "wrench" 12 %} A sala ficará bloqueada para reservas enquanto estiver em manutenção.</p>
+      </div>
+      {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+      <div class="reserva-modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar sala</button>
+      </div>
+    </form>
+  </div>
+</div>

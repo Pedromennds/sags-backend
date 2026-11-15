@@ -1,0 +1,49 @@
+{% load web_extras %}
+<div class="cal-nav-row">
+  <div class="cal-nav">
+    <button type="button" class="cal-nav-seta" aria-label="Mês anterior" hx-get="{% url 'web:calendario_lista' %}?mes={{ mes_anterior }}" hx-target="#cal-area" hx-swap="innerHTML">{% icon "chevron-left" 18 %}</button>
+    <h2>{{ nome_mes }} de {{ ano }}</h2>
+    <button type="button" class="cal-nav-seta" aria-label="Próximo mês" hx-get="{% url 'web:calendario_lista' %}?mes={{ mes_proximo }}" hx-target="#cal-area" hx-swap="innerHTML">{% icon "chevron-right" 18 %}</button>
+  </div>
+  <button type="button" class="btn btn-primary" hx-get="{% url 'web:calendario_nova' %}" hx-target="#modal" hx-swap="innerHTML">
+    {% icon "plus" 16 %} Nova exceção
+  </button>
+</div>
+
+<div class="card cal-grid-card">
+  <div class="cal-grid-header">
+    <span>DOM</span><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span>
+  </div>
+  {% for semana in semanas %}
+  <div class="cal-grid-row">
+    {% for dia in semana %}
+    <div class="cal-dia {% if dia.fora_do_mes %}is-fora-do-mes{% endif %} {% if dia.excecao %}tem-excecao{% endif %}">
+      <span class="cal-dia-numero {% if dia.hoje %}is-hoje{% endif %}">{{ dia.data.day }}</span>
+      {% if dia.excecao %}<span class="cal-dia-rotulo" title="{{ dia.excecao.titulo }}">{{ dia.excecao.titulo }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if fora_do_mes %}
+<h3 class="cal-secao-titulo">Próximas exceções em outros meses</h3>
+<div class="cal-lista">
+  {% for ex in fora_do_mes %}
+  <div class="card cal-item">
+    <div class="cal-info">
+      <p class="cal-titulo">{{ ex.titulo }}</p>
+      <p class="cal-meta">
+        {% if ex.data_inicio == ex.data_fim %}{{ ex.data_inicio|data_longa_ano }}{% else %}{{ ex.data_inicio|data_longa_ano }} – {{ ex.data_fim|data_longa_ano }}{% endif %}
+        {{ " · " }}{{ ex.escopo }}
+      </p>
+    </div>
+    <form method="post" action="{% url 'web:calendario_excluir' ex.id %}" style="margin:0;">
+      {% csrf_token %}
+      <input type="hidden" name="mes" value="{{ mes_param }}">
+      <button type="submit" class="btn-danger-ghost as-icon-btn" aria-label="Remover">{% icon "trash-2" 15 %}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,6 @@
+<input type="hidden" id="mr-status" name="status" value="{{ filtro_status }}">
+{% for f in filtros_status %}
+<button type="button" class="mr-filtro-chip {% if filtro_status == f.id %}is-active{% endif %}"
+        hx-get="{% url 'web:minhas_reservas' %}?status={{ f.id }}" hx-include="#mr-busca-row input"
+        hx-target="#mr-lista">{{ f.label }}</button>
+{% endfor %}

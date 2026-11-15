@@ -1,0 +1,25 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <form class="card reserva-modal" hx-post="{% if bloco %}{% url 'web:admin_bloco_editar' bloco.id %}{% else %}{% url 'web:admin_bloco_novo' %}{% endif %}" hx-target="#modal" hx-swap="innerHTML">
+    {% csrf_token %}
+    <div class="reserva-modal-head">
+      <h3>{% if bloco %}Editar bloco didático{% else %}Novo bloco didático{% endif %}</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()" aria-label="Fechar">{% icon "x" 16 %}</button>
+    </div>
+    {% if bloco %}<p class="reserva-modal-resumo">{{ total_salas|texto_salas_associadas }}</p>{% endif %}
+    <div class="field">
+      <label for="nome-bloco">Nome do bloco</label>
+      <input id="nome-bloco" name="nome" autofocus required placeholder="Ex: Bloco Didático III" value="{{ form.nome.value|default_if_none:'' }}"
+             oninput="this.form.querySelector('button[type=submit]').disabled = this.value.trim().length === 0">
+    </div>
+    <div class="field">
+      <label for="andares-bloco">Número de andares</label>
+      <input id="andares-bloco" name="andares" type="number" min="1" required value="{{ form.andares.value|default_if_none:3 }}">
+    </div>
+    {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+    <div class="reserva-modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" {% if not form.nome.value %}disabled{% endif %}>{% if bloco %}Salvar alterações{% else %}Criar bloco{% endif %}</button>
+    </div>
+  </form>
+</div>

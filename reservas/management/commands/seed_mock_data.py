@@ -12,7 +12,7 @@ Uso:
 Observações sobre o que foi adaptado em relação ao mockData.js:
 - Duas reservas avulsas do mock citam solicitantes ("Secretaria de
   Matemática" e "PROGRAD — Pró-reitoria de Graduação") que não existem na
-  lista `usuarios` do mock. Criamos esses dois usuários aqui também, com
+  lista `usuarios` do mock. Criei esses dois usuários aqui também, com
   e-mail institucional inventado, só para a reserva ter a quem apontar.
 - `minhasReservas` do mock não é importado: é só a mesma tabela `reservas`
   filtrada pelo usuário logado, então no backend real isso vira uma

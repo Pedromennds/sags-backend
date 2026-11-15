@@ -1,0 +1,89 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block content %}
+{% include "web/partials/topbar.html" with titulo=titulo_pagina subtitulo=sala.bloco.nome %}
+<div class="page-body sala-detalhe">
+  <div class="sala-detalhe-topo">
+    <a href="{% url 'web:salas_lista' %}" class="voltar-link">{% icon "chevron-left" 16 %} Todas as salas</a>
+    <a href="{% url 'web:sala_grade_pdf' sala.id %}" class="btn btn-secondary btn-sm">{% icon "file-down" 14 %} Exportar grade fixa em PDF</a>
+  </div>
+
+  {% if em_manutencao %}
+  <div class="aviso-manutencao">
+    {% icon "wrench" 16 %}
+    <p>Esta sala está marcada como <strong>em manutenção</strong> pela PROGRAD e não pode ser reservada no momento.</p>
+  </div>
+  {% endif %}
+
+  <div class="sala-detalhe-grid">
+    <div class="card sala-info-card">
+      <div class="sala-info-row">
+        <span>Status</span>
+        <span class="badge badge-{% if em_manutencao %}manutencao{% else %}disponivel{% endif %} sala-status-badge">
+          <span class="badge-dot"></span>
+          {% if em_manutencao %}Em manutenção{% else %}Disponível{% endif %}
+        </span>
+      </div>
+      <div class="sala-info-row">
+        <span>Capacidade</span>
+        <strong>{% icon "users" 14 %} {{ sala.capacidade }} pessoas</strong>
+      </div>
+      <div class="sala-info-row">
+        <span>Andar</span>
+        <strong>{{ sala.andar }}º andar</strong>
+      </div>
+      <div class="sala-info-row">
+        <span>Recursos</span>
+        <div class="sala-info-tags">
+          {% if sala.projetor %}<span class="sala-info-tag">{% icon "projector" 12 %} Projetor</span>{% endif %}
+          {% if sala.ar_condicionado %}<span class="sala-info-tag">{% icon "snowflake" 12 %} Ar-condicionado</span>{% endif %}
+          {% if not sala.projetor and not sala.ar_condicionado %}<span class="sala-sem-recurso">Sem recursos</span>{% endif %}
+        </div>
+      </div>
+      <div class="sala-info-legenda">
+        <p><span class="legenda-dot legenda-livre"></span> Livre</p>
+        <p><span class="legenda-dot legenda-ocupado"></span> Ocupada (grade fixa)</p>
+        <p><span class="legenda-dot legenda-selecionado"></span> Selecionado</p>
+      </div>
+    </div>
+
+    <div class="card horario-grid-card {% if em_manutencao %}is-disabled{% endif %}">
+      <p class="horario-grid-dica">Arraste para o lado para ver todos os dias →</p>
+      <div class="horario-grid-scroll">
+        <div class="horario-grid" style="grid-template-columns: 84px repeat({{ dias|length }}, 1fr)">
+          <div class="hg-cell hg-corner">Horário</div>
+          {% for sigla, rotulo in dias %}
+          <div class="hg-cell hg-dia-header">{{ rotulo }}</div>
+          {% endfor %}
+
+          {% for turno in turnos %}
+          <div class="hg-turno-label" style="grid-column: 1 / span {{ dias|length|add:1 }}">{{ turno.label }}</div>
+          {% for linha in turno.linhas %}
+          <div class="hg-cell hg-hora">
+            <strong>{{ linha.horario.inicio|time:"H:i:s" }}</strong>
+            <span>{{ linha.horario.fim|time:"H:i:s" }}</span>
+          </div>
+          {% for c in linha.celulas %}
+          {% if c.ocupacao %}
+          <button type="button" class="hg-slot is-ocupado" {% if em_manutencao %}disabled{% endif %}
+                  title="{{ c.ocupacao.nome_materia }} — {{ c.ocupacao.usuario.nome }}"
+                  data-aviso="Horário já ocupado: {{ c.ocupacao.nome_materia }} — Prof. {{ c.ocupacao.professor_responsavel }} ({{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i:s' }}–{{ linha.horario.fim|time:'H:i:s' }})."
+                  onclick="sagsToast(this.dataset.aviso, 'aviso')"></button>
+          {% elif em_manutencao %}
+          <button type="button" class="hg-slot is-livre" disabled title="Sala em manutenção"></button>
+          {% else %}
+          <button type="button" class="hg-slot is-livre"
+                  title="Reservar {{ c.rotulo }}, {{ linha.horario.inicio|time:'H:i:s' }}–{{ linha.horario.fim|time:'H:i:s' }}"
+                  hx-get="{% url 'web:sala_reservar' sala.id %}?dia={{ c.dia }}&horario={{ linha.horario.id }}"
+                  hx-target="#modal" hx-swap="innerHTML"
+                  onclick="selecionarSlot(this)"></button>
+          {% endif %}
+          {% endfor %}
+          {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

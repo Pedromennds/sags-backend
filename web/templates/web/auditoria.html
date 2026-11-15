@@ -1,0 +1,10 @@
+{% extends "web/admin_base.html" %}
+{% load web_extras %}
+{% block admin_content %}
+<div class="mr-filtros" id="aud-filtros">
+  {% include "web/partials/aud_chips.html" %}
+</div>
+<div id="aud-resultado">
+  {% include "web/partials/aud_lista.html" %}
+</div>
+{% endblock %}

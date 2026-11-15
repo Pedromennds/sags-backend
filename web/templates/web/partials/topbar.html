@@ -1,0 +1,8 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-texto">
+      <h1>{{ titulo }}</h1>
+      {% if subtitulo %}<p class="topbar-subtitle"{% if subtitulo_id %} id="{{ subtitulo_id }}"{% endif %}>{{ subtitulo }}</p>{% endif %}
+    </div>
+  </div>
+</header>

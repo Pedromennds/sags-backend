@@ -52,6 +52,10 @@ INSTALLED_APPS = [
     "salas",
     "reservas",
     "calendario",
+    # Versão HTMX (server-rendered) do SAGS, pro comparativo da TCC —
+    # reaproveita os mesmos models/regras de negócio dos apps acima, só
+    # troca a camada de apresentação (sem API/DRF, templates + HTMX).
+    "web",
 ]
 
 MIDDLEWARE = [
@@ -103,6 +107,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "web.context_processors.sags",
             ],
         },
     },
@@ -181,3 +186,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Modelo de usuário customizado (tabela Usuario) em vez do auth.User padrão.
 # Precisa estar definido ANTES da primeira migração.
 AUTH_USER_MODEL = "usuarios.Usuario"
+
+# Login por sessão da versão HTMX (independente do token da API usada pelo
+# React — cada versão usa seu próprio mecanismo de autenticação, como seria
+# numa aplicação real).
+LOGIN_URL = "web:login"
+LOGIN_REDIRECT_URL = "web:painel"
+LOGOUT_REDIRECT_URL = "web:login"

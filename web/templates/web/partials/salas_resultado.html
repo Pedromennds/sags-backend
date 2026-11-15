@@ -1,0 +1,35 @@
+{% load web_extras %}{% if oob %}<p class="topbar-subtitle" id="salas-subtitulo" hx-swap-oob="true">{{ subtitulo }}</p>{% endif %}
+{% if not grupos %}
+<div class="card empty-state">
+  <p>Nenhuma sala encontrada com esses filtros.</p>
+</div>
+{% endif %}
+{% for g in grupos %}
+<section class="salas-bloco-secao">
+  <h2 class="salas-bloco-titulo">{{ g.bloco.nome|upper }}</h2>
+  <div class="salas-grid">
+    {% for sala in g.visiveis %}
+    <a href="{% url 'web:sala_detalhe' sala.id %}" class="card sala-card {% if sala.status == 'manutencao' %}is-manutencao{% endif %}">
+      <div class="sala-card-head">
+        <span class="sala-numero">{{ sala.numero }}</span>
+        <span class="sala-bloco">{{ sala.andar }}º andar</span>
+      </div>
+      <p class="sala-capacidade">{% icon "users" 14 %} Até <!-- -->{{ sala.capacidade }}<!-- --> pessoas</p>
+      <div class="sala-card-footer">
+        <div class="sala-recursos">
+          {% if sala.projetor %}<span class="sala-recurso-tag" title="Projetor">{% icon "projector" 13 %}</span>{% endif %}
+          {% if sala.ar_condicionado %}<span class="sala-recurso-tag" title="Ar-condicionado">{% icon "snowflake" 13 %}</span>{% endif %}
+          {% if not sala.projetor and not sala.ar_condicionado %}<span class="sala-sem-recurso">Sem recursos</span>{% endif %}
+        </div>
+        {% if sala.status == 'manutencao' %}<span class="badge badge-manutencao">{% icon "wrench" 11 %} Manutenção</span>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% if g.restantes > 0 %}
+  <button class="btn btn-secondary salas-mostrar-mais" type="button" hx-get="{{ g.url_mais }}" hx-target="#salas-resultado">
+    Mostrar mais <!-- -->{{ g.proximo_lote }}<!-- --> salas (<!-- -->{{ g.restantes }}<!-- --> restantes)
+  </button>
+  {% endif %}
+</section>
+{% endfor %}

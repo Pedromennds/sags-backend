@@ -1,0 +1,21 @@
+{% load web_extras %}
+<div class="reserva-modal-backdrop" onclick="fecharModalNoFundo(event)">
+  <form class="card reserva-modal" method="post" action="{% url 'web:reserva_recusar' reserva.id %}">
+    {% csrf_token %}
+    <div class="reserva-modal-head">
+      <h3>Recusar solicitação</h3>
+      <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
+    </div>
+    <p class="reserva-modal-resumo">
+      {% if reserva.tipo == "fixa" %}{{ reserva.nome_materia }}{% else %}{{ reserva.motivo }}{% endif %} · {{ reserva.usuario.nome }}
+    </p>
+    <div class="field">
+      <label for="motivoRecusa">Motivo da recusa (enviado ao solicitante)</label>
+      <textarea id="motivoRecusa" name="motivo" rows="3" placeholder="Ex: Sala já reservada para manutenção nesse período." oninput="validarMotivo(this)"></textarea>
+    </div>
+    <div class="reserva-modal-actions">
+      <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button type="submit" class="btn mr-btn-cancelar" disabled data-requer-motivo>Confirmar recusa</button>
+    </div>
+  </form>
+</div>

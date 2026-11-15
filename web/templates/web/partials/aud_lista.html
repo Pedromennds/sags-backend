@@ -1,0 +1,20 @@
+{% load web_extras %}{% if oob %}<div class="mr-filtros" id="aud-filtros" hx-swap-oob="true">{% include "web/partials/aud_chips.html" %}</div>{% endif %}
+{% if not registros %}
+<div class="card empty-state">
+  {% icon "history" 20 "" "margin-bottom:8px;opacity:.5" %}
+  <p>Nenhum registro encontrado com esse filtro.</p>
+</div>
+{% else %}
+<div class="aud-lista">
+  {% for log in registros %}
+  <div class="card aud-item">
+    <span class="aud-icone {{ log.cfg.classe }}">{% icon log.cfg.icone 16 %}</span>
+    <div class="aud-info">
+      <p><strong>{% if log.usuario %}{{ log.usuario.nome }}{% else %}Usuário removido{% endif %}</strong> {{ log.cfg.verbo }}</p>
+      {% if log.detalhes %}<span class="aud-detalhe">{{ log.detalhes }}</span>{% endif %}
+    </div>
+    <span class="aud-quando">{{ log.criado_em|date_hora }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

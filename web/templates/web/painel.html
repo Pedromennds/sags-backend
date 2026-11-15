@@ -1,0 +1,100 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block content %}
+{% data_de_hoje_por_extenso as hoje %}
+{% include "web/partials/topbar.html" with titulo=titulo_pagina subtitulo=hoje %}
+<div class="page-body dashboard">
+  <section class="dash-stats">
+    {% if e_admin %}
+    <div class="dash-stat dash-stat-laranja">
+      <span class="dash-stat-icon">{% icon "door-open" 22 %}</span>
+      <div><strong>{{ salas_disponiveis }}</strong><p>Salas disponíveis</p></div>
+    </div>
+    <div class="dash-stat dash-stat-neutro">
+      <span class="dash-stat-icon">{% icon "wrench" 22 %}</span>
+      <div><strong>{{ salas_manutencao }}</strong><p>Em manutenção</p></div>
+    </div>
+    <div class="dash-stat dash-stat-vermelho">
+      <span class="dash-stat-icon">{% icon "circle-x" 22 %}</span>
+      <div><strong>{{ reservadas }}</strong><p>Reservadas</p></div>
+    </div>
+    {% else %}
+    <div class="dash-stat dash-stat-laranja">
+      <span class="dash-stat-icon">{% icon "calendar-check" 22 %}</span>
+      <div><strong>{{ confirmadas }}</strong><p>Reservas confirmadas</p></div>
+    </div>
+    <div class="dash-stat dash-stat-neutro">
+      <span class="dash-stat-icon">{% icon "clock-3" 22 %}</span>
+      <div><strong>{{ pendentes }}</strong><p>Aguardando aprovação</p></div>
+    </div>
+    <div class="dash-stat dash-stat-vermelho">
+      <span class="dash-stat-icon">{% icon "circle-x" 22 %}</span>
+      <div><strong>{{ canceladas }}</strong><p>Canceladas</p></div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="dash-grid">
+    {% if e_admin %}
+    <div class="card dash-panel">
+      <div class="dash-panel-head">
+        <h2>Solicitações pendentes</h2>
+        <a href="{% url 'web:aprovacoes' %}" class="dash-see-all">Ver todas {% icon "arrow-right" 14 %}</a>
+      </div>
+      <ul class="dash-lista">
+        {% for r in lista_pendentes %}
+        <li>
+          <div>
+            <p>{% if r.tipo == "fixa" %}{{ r.nome_materia }}{% else %}{{ r.motivo }}{% endif %}</p>
+            <span>{% icon "map-pin" 12 %} Sala {{ r.sala.numero }} · {{ r.usuario.nome }}</span>
+          </div>
+        </li>
+        {% empty %}
+        <li><div><p>Nenhuma solicitação pendente.</p></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="card dash-panel">
+      <div class="dash-panel-head">
+        <h2>Minhas próximas reservas</h2>
+        <a href="{% url 'web:minhas_reservas' %}" class="dash-see-all">Ver todas {% icon "arrow-right" 14 %}</a>
+      </div>
+      <ul class="dash-lista">
+        {% for r in proximas %}
+        <li>
+          <div>
+            <p>{% if r.tipo == "fixa" %}{{ r.nome_materia }}{% else %}{{ r.motivo }}{% endif %}</p>
+            <span>{% icon "map-pin" 12 %} {{ r.sala.numero }} · {{ r.sala.bloco.nome }}</span>
+          </div>
+          <span class="badge badge-{{ r.status }}">
+            <span class="badge-dot"></span>
+            {% if r.status == "confirmada" %}Confirmada{% else %}Pendente{% endif %}
+          </span>
+        </li>
+        {% empty %}
+        <li><div><p>Nenhuma reserva ativa no momento.</p></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="card dash-panel">
+      <div class="dash-panel-head">
+        <h2>Blocos didáticos</h2>
+      </div>
+      <ul class="dash-lista dash-lista-blocos">
+        {% for b in blocos %}
+        <li>
+          <div>
+            <strong>{{ b.nome }}</strong>
+            <span>{{ b.total_salas }} salas · {{ b.andares }} andares</span>
+          </div>
+          <a href="{% url 'web:salas_lista' %}?bloco={{ b.id }}" class="btn btn-secondary btn-sm">Ver salas</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

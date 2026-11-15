@@ -1,0 +1,35 @@
+{% extends "web/admin_base.html" %}
+{% load web_extras %}
+{% block admin_content %}
+<div class="as-toolbar">
+  <button type="button" class="btn btn-primary" hx-get="{% url 'web:usuario_novo' %}" hx-target="#modal" hx-swap="innerHTML">
+    {% icon "plus" 16 %} Novo usuário
+  </button>
+</div>
+
+<div class="gu-lista">
+  {% for u in usuarios %}
+  <div class="card gu-item">
+    <div class="gu-avatar">{{ u.nome|iniciais }}</div>
+    <div class="gu-info">
+      <p class="gu-nome">{{ u.nome }}</p>
+      <p class="gu-email">{{ u.email }}</p>
+    </div>
+    <span class="gu-papel">{{ u.papel }}</span>
+    <div class="gu-permissoes">
+      {% for p in u.permissoes.all %}
+      <span class="gu-permissao-tag">{{ p.nome }}</span>
+      {% empty %}
+      <span class="sala-sem-recurso">Sem permissões atribuídas</span>
+      {% endfor %}
+    </div>
+    <div class="gu-acoes">
+      <button type="button" class="btn-ghost as-icon-btn" aria-label="Editar usuário" hx-get="{% url 'web:usuario_editar' u.id %}" hx-target="#modal" hx-swap="innerHTML">{% icon "pencil" 15 %}</button>
+      {% if u.id != user.id %}
+      <button type="button" class="btn-danger-ghost as-icon-btn" aria-label="Excluir usuário" hx-get="{% url 'web:usuario_excluir' u.id %}" hx-target="#modal" hx-swap="innerHTML">{% icon "trash-2" 15 %}</button>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

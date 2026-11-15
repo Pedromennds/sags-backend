@@ -1,0 +1,55 @@
+{% extends "web/base.html" %}
+{% load web_extras %}
+{% block content %}
+{% include "web/partials/topbar.html" with titulo="Perfil" subtitulo="Suas informações de acesso ao SAGS" %}
+<div class="page-body perfil-page">
+  <div class="card perfil-cabecalho">
+    <span class="perfil-avatar">{{ user.nome|iniciais }}</span>
+    <div>
+      <p class="perfil-nome">{{ user.nome }}</p>
+      <p class="perfil-papel">{{ user.papel }}</p>
+    </div>
+  </div>
+
+  <div class="perfil-grid">
+    <form class="card perfil-card" method="post" action="{% url 'web:perfil' %}">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="dados">
+      <h2>Dados pessoais</h2>
+      <div class="field">
+        <label for="nome">Nome</label>
+        <input id="nome" value="{{ user.nome }}" disabled>
+      </div>
+      <div class="field">
+        <label for="email">E-mail institucional</label>
+        <input id="email" value="{{ user.email }}" disabled>
+      </div>
+      <div class="field">
+        <label for="telefone">Telefone para contato (opcional)</label>
+        <input id="telefone" name="telefone" placeholder="(64) 90000-0000">
+      </div>
+      <button type="submit" class="btn btn-primary">Salvar alterações</button>
+    </form>
+
+    <form class="card perfil-card" method="post" action="{% url 'web:perfil' %}">
+      {% csrf_token %}
+      <input type="hidden" name="acao" value="senha">
+      <h2>{% icon "key-round" 16 "" "vertical-align:-3px;margin-right:6px" %}Alterar senha</h2>
+      <div class="field">
+        <label for="senhaAtual">Senha atual</label>
+        <input id="senhaAtual" name="senha_atual" type="password" required>
+      </div>
+      <div class="field">
+        <label for="novaSenha">Nova senha</label>
+        <input id="novaSenha" name="senha_nova" type="password" required>
+      </div>
+      <div class="field">
+        <label for="confirmarSenha">Confirmar nova senha</label>
+        <input id="confirmarSenha" name="confirmar_senha" type="password" required>
+      </div>
+      {% if erro_senha %}<p class="perfil-erro">{{ erro_senha }}</p>{% endif %}
+      <button type="submit" class="btn btn-secondary">Atualizar senha</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
