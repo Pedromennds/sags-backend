@@ -1254,6 +1254,7 @@
   font-size: var(--fs-xs);
   color: var(--color-blue);
 }
+.gu-permissao-tag:not(:last-child)::after { content: "·"; margin-left: 6px; color: var(--color-ink-faint); }
 
 .gu-modal { max-width: 460px; }
 
@@ -1531,7 +1532,7 @@
 
 .perfil-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 432px; /* "Dados pessoais" estica; "Alterar senha" mantém a largura */
+  grid-template-columns: minmax(0, 1fr) 388px; /* "Dados pessoais" estica; "Alterar senha" mantém a largura */
   gap: var(--sp-4);
   align-items: start;
 }
