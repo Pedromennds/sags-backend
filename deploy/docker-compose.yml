@@ -1,0 +1,60 @@
+# Orquestra os três serviços do ambiente de avaliação do SAGS:
+#   caddy  -> porta 80/443 (HTTPS), serve o React e encaminha /api, /htmx, /admin
+#   django -> Gunicorn (API + versão HTMX), só acessível pela rede interna
+#   db     -> PostgreSQL, só acessível pela rede interna
+#
+# Estrutura esperada no servidor:
+#   /srv/sags/backend/   (repositório sags-backend, onde este arquivo está em deploy/)
+#   /srv/sags/frontend/  (repositório do React)
+name: sags
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  django:
+    build: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_SSLREQUIRE: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    build:
+      context: ../../frontend
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - django
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -96,7 +96,7 @@ web/         versão HTMX (views, templates, templatetags, PDF)
 
 ## Deploy
 
-Preparei o projeto para deploy no Render, com o banco no Neon. Em produção uso o Gunicorn, o WhiteNoise serve os estáticos e o banco exige SSL (`DB_SSLREQUIRE=True`). Lembre-se de definir `DJANGO_DEBUG=False`, uma `DJANGO_SECRET_KEY` própria e os hosts e origens corretos nas variáveis de ambiente.
+Preparei o projeto para deploy no Render, com o banco no Neon. Em produção uso o Gunicorn, o WhiteNoise serve os estáticos e o banco exige SSL (`DB_SSLREQUIRE=True`). Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é própria do ambiente e os hosts e origens corretos vêm das variáveis de ambiente.
 
 ## Sobre o TCC
 

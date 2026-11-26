@@ -33,6 +33,16 @@ DEBUG = config("DJANGO_DEBUG", default=True, cast=bool)
 
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 
+# Atrás de um proxy reverso (Caddy): o HTTPS termina nele e o Gunicorn recebe
+# HTTP puro. Sem estas linhas o Django acha que a requisição é insegura e
+# recusa (403) os POSTs com CSRF da versão HTMX. Só é seguro porque o Gunicorn
+# não fica exposto na internet — apenas o proxy fala com ele.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+# Cookies só por HTTPS em produção; fica False por padrão para o dev local.
+SESSION_COOKIE_SECURE = config("DJANGO_COOKIE_SECURE", default=False, cast=bool)
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
 
 # Application definition
 
@@ -119,8 +129,7 @@ WSGI_APPLICATION = "core.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 # Aponta para o Postgres configurado no .env — local (sags_db / sags_user,
-# sem SSL) em desenvolvimento, ou um Postgres hospedado (ex.: Neon, que
-# exige SSL) em produção. DB_SSLREQUIRE controla isso sem precisar trocar
+# sem SSL) em desenvolvimento, ou um Postgres hospedado em produção. DB_SSLREQUIRE controla isso sem precisar trocar
 # nada além do próprio .env entre os dois ambientes.
 
 DATABASES = {

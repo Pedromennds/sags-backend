@@ -1,5 +1,5 @@
 /* SAGS (HTMX) — CSS copiado 1:1 do front React (sags-react/src), na mesma ordem do bundle de produção do Vite (tokens e global.css por último).
-   Não editar à mão: qualquer ajuste visual deve ser feito nos dois projetos. */
+   Arquivo espelho: os ajustes visuais são aplicados nos dois projetos. */
 
 /* ===== components/layout/user-menu.css ===== */
 .user-menu { position: relative; flex-shrink: 0; }
@@ -1888,6 +1888,10 @@ img { max-width: 100%; display: block; }
   max-width: 420px;
   padding: var(--sp-5);
   box-shadow: var(--shadow-lg);
+  /* Modais altos (ex.: novo usuário) rolam por dentro em vez de vazar pelo topo e pelo fim da tela */
+  max-height: calc(100vh - 2 * var(--sp-4));
+  max-height: calc(100dvh - 2 * var(--sp-4));
+  overflow-y: auto;
 }
 .reserva-modal-head {
   display: flex;

@@ -1,0 +1,28 @@
+# SITE_ADDRESS vem do .env:
+#   ":80"                    -> HTTP puro, para testar pelo IP
+#   "sags.pedrojorge.cloud"  -> o Caddy obtém e renova o HTTPS sozinho
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Tudo que é do Django (API do React, versão HTMX, admin e estáticos).
+	@django path /api/* /htmx/* /admin/* /static/*
+	handle @django {
+		reverse_proxy django:8000
+	}
+
+	# Arquivos do React com hash no nome: cache longo (mesma política usada
+	# nas medições do vite preview e do WhiteNoise).
+	handle /assets/* {
+		root * /srv/www
+		header Cache-Control "public, max-age=315360000, immutable"
+		file_server
+	}
+
+	# Demais rotas: devolve o index.html para o React Router resolver.
+	handle {
+		root * /srv/www
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
