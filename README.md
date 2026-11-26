@@ -65,7 +65,7 @@ web/         versão HTMX (views, templates, templatetags, PDF)
    | `DJANGO_DEBUG` | `True` em desenvolvimento |
    | `DJANGO_ALLOWED_HOSTS` | hosts permitidos, separados por vírgula |
    | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | conexão com o Postgres |
-   | `DB_SSLREQUIRE` | `True` quando o banco exige SSL (como o Neon) |
+   | `DB_SSLREQUIRE` | `True` quando o banco exige SSL (banco hospedado) |
    | `CORS_ALLOWED_ORIGINS` | origens do front React em desenvolvimento |
 
 4. Aplique as migrations e carregue os dados de exemplo:
@@ -96,7 +96,24 @@ web/         versão HTMX (views, templates, templatetags, PDF)
 
 ## Deploy
 
-Preparei o projeto para deploy no Render, com o banco no Neon. Em produção uso o Gunicorn, o WhiteNoise serve os estáticos e o banco exige SSL (`DB_SSLREQUIRE=True`). Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é própria do ambiente e os hosts e origens corretos vêm das variáveis de ambiente.
+O projeto roda em contêineres com Docker Compose (`deploy/docker-compose.yml`):
+
+- **Caddy**: recebe as requisições (HTTPS automático), serve o build do React e encaminha `/api/`, `/htmx/` e `/admin/` ao Django.
+- **Django + Gunicorn**: atende a API e a versão HTMX; o WhiteNoise serve os estáticos.
+- **PostgreSQL**: banco próprio, acessível apenas pela rede interna do Docker.
+
+O Compose espera os dois repositórios lado a lado, nas pastas `backend/` (este repositório) e `frontend/` (`sags-react`).
+
+1. Copiar `deploy/.env.example` para `deploy/.env` e preencher. Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é própria do ambiente e os hosts e origens (`DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`) correspondem ao domínio usado.
+2. Subir os serviços, dentro de `deploy/`:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Para atualizar depois de novas alterações: `git pull` nos dois repositórios e o mesmo comando acima. As migrations são aplicadas na inicialização do container do Django.
+
+Os dados de exemplo e as contas são criados com `docker compose exec django python manage.py seed_mock_data`.
 
 ## Sobre o TCC
 
