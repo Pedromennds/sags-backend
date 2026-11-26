@@ -4,8 +4,10 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
-	# Tudo que é do Django (API do React, versão HTMX, admin e estáticos).
-	@django path /api/* /htmx/* /admin/* /static/*
+	# Tudo que é do Django (API do React, versão HTMX, admin e estáticos). As
+	# rotas sem a barra final (/htmx, /admin) também vão para o Django, que
+	# redireciona para a versão com barra.
+	@django path /api /api/* /htmx /htmx/* /admin /admin/* /static/*
 	handle @django {
 		reverse_proxy django:8000
 	}
