@@ -4,10 +4,17 @@ O SAGS é o sistema de gerenciamento de salas que desenvolvi como parte do meu T
 
 Este repositório é o backend, feito em Django. Ele atende duas interfaces diferentes sobre as mesmas regras de negócio, porque o objetivo do trabalho é comparar abordagens de front-end:
 
-- **API REST (Django REST Framework)**, consumida pelo front-end em React (`sags-react`), em `/api/`.
+- **API REST (Django REST Framework)**, consumida pelo front-end em React (`sags-pfc`), em `/api/`.
 - **Versão server-rendered com HTMX**, feita com templates do Django, sem DRF, em `/htmx/`.
 
 As duas versões reaproveitam os mesmos models, então a única diferença está na camada de apresentação.
+
+## Demonstração
+
+As duas versões estão no ar, sobre o mesmo backend:
+
+- React (SPA): https://sags.pedrojorge.cloud/
+- HTMX (server-rendered): https://sags.pedrojorge.cloud/htmx/
 
 ## Funcionalidades
 
@@ -102,7 +109,7 @@ O projeto roda em contêineres com Docker Compose (`deploy/docker-compose.yml`):
 - **Django + Gunicorn**: atende a API e a versão HTMX; o WhiteNoise serve os estáticos.
 - **PostgreSQL**: banco próprio, acessível apenas pela rede interna do Docker.
 
-O Compose espera os dois repositórios lado a lado, nas pastas `backend/` (este repositório) e `frontend/` (`sags-react`).
+O Compose espera os dois repositórios lado a lado, nas pastas `backend/` (este repositório) e `frontend/` (`sags-pfc`).
 
 1. Copiar `deploy/.env.example` para `deploy/.env` e preencher. Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é própria do ambiente e os hosts e origens (`DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`) correspondem ao domínio usado.
 2. Subir os serviços, dentro de `deploy/`:
@@ -117,4 +124,4 @@ Os dados de exemplo e as contas são criados com `docker compose exec django pyt
 
 ## Sobre o TCC
 
-O front-end em React fica em outro repositório (`sags-react`). A ideia de manter a versão HTMX ao lado da API é poder comparar as duas abordagens usando exatamente o mesmo backend e as mesmas regras de negócio.
+O front-end em React fica em outro repositório (`sags-pfc`). A ideia de manter a versão HTMX ao lado da API é poder comparar as duas abordagens usando exatamente o mesmo backend e as mesmas regras de negócio.
