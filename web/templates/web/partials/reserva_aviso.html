@@ -1,1 +1,5 @@
-<p id="reserva-aviso" class="reserva-modal-aviso" {% if antecedencia_insuficiente %}data-bloqueado{% endif %}>Solicitações avulsas precisam ser feitas com no mínimo 48h de antecedência e passam por aprovação da PROGRAD.</p>
+{% comment %}Aviso da data escolhida na solicitação avulsa. aviso.estado: neutro | livre | antecedencia | indisponivel.{% endcomment %}
+<p id="reserva-aviso" role="status"
+   class="reserva-modal-status{% if aviso.estado == 'livre' %} is-livre{% elif aviso.estado == 'antecedencia' or aviso.estado == 'indisponivel' %} is-bloqueado{% endif %}"
+   {% if aviso.estado == 'antecedencia' or aviso.estado == 'indisponivel' %}data-bloqueado{% endif %}
+   {% if aviso.estado == 'neutro' %}hidden{% endif %}>{{ aviso.mensagem }}</p>

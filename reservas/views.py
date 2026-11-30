@@ -1,3 +1,7 @@
+from datetime import date
+
+from django.db import IntegrityError
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -11,8 +15,12 @@ from usuarios.permissions import RequerPermissao, SenhaJaDefinida, usuario_tem_p
 # SenhaJaDefinida, além da permissão granular específica da ação.
 _BASE = [IsAuthenticated, SenhaJaDefinida]
 
-from .conflitos import conflito_da_reserva
+from calendario.models import Horario
+from salas.models import Sala
+
+from .conflitos import conflito_da_reserva, motivo_indisponibilidade
 from .models import RegistroAuditoria, Reserva
+from .servicos import criar_fixas_em_lote
 from .serializers import RegistroAuditoriaSerializer, ReservaSerializer
 
 
@@ -56,13 +64,64 @@ class ReservaViewSet(ModelViewSet):
             raise PermissionDenied("Permissão necessária: gerenciar_grade_fixa")
 
         status_inicial = Reserva.Status.CONFIRMADA if tipo == Reserva.Tipo.FIXA else Reserva.Status.PENDENTE
-        reserva = serializer.save(usuario=usuario, status=status_inicial)
+        try:
+            reserva = serializer.save(usuario=usuario, status=status_inicial)
+        except IntegrityError:
+            raise ValidationError("Esse horário já está ocupado para essa sala.")
         RegistroAuditoria.objects.create(
             usuario=usuario,
             reserva=reserva,
             acao=RegistroAuditoria.Acao.CRIACAO,
             detalhes=f"Reserva criada ({reserva.get_tipo_display()}).",
         )
+
+    @action(detail=False, methods=["get"], permission_classes=_BASE)
+    def disponibilidade(self, request):
+        """Diz se a sala pode receber uma solicitação avulsa na data e horário escolhidos.
+
+        Query: sala, horario, data (YYYY-MM-DD). Resposta: {"disponivel": bool, "motivo": str|None}.
+        """
+        try:
+            sala = Sala.objects.get(pk=request.query_params.get("sala"))
+            horario = Horario.objects.get(pk=request.query_params.get("horario"))
+            data = date.fromisoformat(request.query_params.get("data", ""))
+        except (Sala.DoesNotExist, Horario.DoesNotExist, ValueError, TypeError):
+            raise ValidationError("Informe sala, horario e data (AAAA-MM-DD) válidos.")
+        motivo = motivo_indisponibilidade(sala, horario, data)
+        return Response({"disponivel": motivo is None, "motivo": motivo})
+
+    @action(detail=False, methods=["post"], url_path="fixas", permission_classes=_BASE)
+    def fixas(self, request):
+        """Cadastra a mesma aula fixa em vários dias/horários de uma vez (tudo ou nada).
+
+        Corpo: sala, codigo_materia, nome_materia, professor_responsavel e
+        horarios: [{"dia_semana": "ter", "horario": 3}, ...].
+        """
+        try:
+            sala = Sala.objects.get(pk=request.data.get("sala"))
+        except (Sala.DoesNotExist, ValueError, TypeError):
+            raise ValidationError("Sala inválida.")
+
+        slots = []
+        for item in request.data.get("horarios") or []:
+            dia = (item or {}).get("dia_semana")
+            if dia not in Reserva.DiaSemana.values:
+                raise ValidationError("Dia da semana inválido.")
+            try:
+                slots.append((dia, Horario.objects.get(pk=item.get("horario"))))
+            except (Horario.DoesNotExist, ValueError, TypeError):
+                raise ValidationError("Horário inválido.")
+
+        materia = {
+            campo: (request.data.get(campo) or "").strip()
+            for campo in ("codigo_materia", "nome_materia", "professor_responsavel")
+        }
+        criadas, erro = criar_fixas_em_lote(request.user, sala, materia, slots)
+        if erro:
+            if erro.startswith("Permissão necessária"):
+                raise PermissionDenied(erro)
+            raise ValidationError(erro)
+        return Response(ReservaSerializer(criadas, many=True).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], permission_classes=_BASE + [RequerPermissao("aprovar")])
     def aprovar(self, request, pk=None):

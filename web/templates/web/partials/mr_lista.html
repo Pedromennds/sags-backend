@@ -20,10 +20,9 @@
     </div>
   </div>
   <div class="mr-item-actions">
+    <span class="badge badge-{{ r.status }}"><span class="badge-dot"></span>{{ r.get_status_display }}</span>
     {% if r.status == "confirmada" or r.status == "pendente" %}
     <button type="button" class="mr-btn-cancelar" hx-get="{% url 'web:reserva_cancelar' r.id %}" hx-target="#modal" hx-swap="innerHTML">Cancelar</button>
-    {% else %}
-    <span class="badge badge-{{ r.status }}"><span class="badge-dot"></span>{{ r.get_status_display }}</span>
     {% endif %}
   </div>
 </div>

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .conflitos import conflito_da_reserva
+from .conflitos import conflito_da_reserva, motivo_indisponibilidade
 from .models import RegistroAuditoria, Reserva
 
 
@@ -21,6 +21,9 @@ class ReservaSerializer(serializers.ModelSerializer):
             "solicitado_em", "atualizado_em", "conflito",
         ]
         read_only_fields = ["usuario", "status", "solicitado_em", "atualizado_em"]
+        # Os UniqueConstraints do modelo viram só mensagens genéricas no DRF; a checagem
+        # de conflito (com mensagem clara) fica em validate() e em perform_create.
+        validators = []
 
     def get_horario_label(self, obj):
         return str(obj.horario)
@@ -53,6 +56,10 @@ class ReservaSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Reserva avulsa não deve ter 'dia_semana' (use 'data')."
                 )
+            if self.instance is None:
+                motivo = motivo_indisponibilidade(dados["sala"], dados["horario"], dados["data"])
+                if motivo:
+                    raise serializers.ValidationError(motivo)
 
         return dados
 

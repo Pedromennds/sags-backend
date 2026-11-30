@@ -9,19 +9,19 @@
       <input type="text" name="busca" placeholder="Buscar por número da sala (ex: 205)" value="{{ filtro_busca }}"
              autocomplete="off"
              hx-get="{% url 'web:salas_lista' %}" hx-trigger="input changed delay:250ms"
-             hx-include="#salas-form" hx-target="#salas-resultado">
+             hx-include="#salas-form" hx-target="#salas-resultado" hx-replace-url="true">
     </div>
-    <select name="bloco" hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado">
+    <select name="bloco" hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado" hx-replace-url="true">
       <option value="">Todos os blocos</option>
       {% for b in blocos %}<option value="{{ b.id }}" {% if filtro_bloco == b.id|stringformat:"s" %}selected{% endif %}>{{ b.nome }}</option>{% endfor %}
     </select>
-    <select name="capacidade" hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado">
+    <select name="capacidade" hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado" hx-replace-url="true">
       <option value="">Qualquer capacidade</option>
       {% for c in capacidades %}<option value="{{ c }}" {% if filtro_capacidade == c|stringformat:"s" %}selected{% endif %}>{{ c }}+ pessoas</option>{% endfor %}
     </select>
     <label class="salas-toggle">
       <input type="checkbox" name="disponiveis" value="1" {% if filtro_disponiveis %}checked{% endif %}
-             hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado">
+             hx-get="{% url 'web:salas_lista' %}" hx-trigger="change" hx-include="#salas-form" hx-target="#salas-resultado" hx-replace-url="true">
       <span>Só disponíveis</span>
     </label>
   </form>

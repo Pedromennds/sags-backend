@@ -77,24 +77,66 @@
     botao.classList.add('is-selecionado');
   };
 
-  /* ---------- Modal de reserva: habilita o botão quando o formulário é válido ---------- */
+  /* ---------- Modal de reserva: habilita o botão e explica o que falta ---------- */
+  function textoDaOpcao(select) {
+    return select.options[select.selectedIndex].text;
+  }
+
+  /* Aula fixa: problemas nos pares dia/horário (já ocupado na grade ou repetido no formulário). */
+  function problemasDosSlots(form) {
+    var ocupados = {};
+    try { ocupados = JSON.parse(form.getAttribute('data-ocupados') || '{}'); } catch (e) { ocupados = {}; }
+    var vistos = {};
+    var problemas = [];
+    form.querySelectorAll('.reserva-slot').forEach(function (linha) {
+      var dia = linha.querySelector('[name="slot_dia"]');
+      var hora = linha.querySelector('[name="slot_horario"]');
+      var chave = dia.value + '-' + hora.value;
+      var rotulo = textoDaOpcao(dia) + ' ' + textoDaOpcao(hora);
+      if (ocupados[chave]) problemas.push(rotulo + ' já está ocupado por ' + ocupados[chave] + '.');
+      else if (vistos[chave]) problemas.push(rotulo + ' foi adicionado mais de uma vez.');
+      vistos[chave] = true;
+    });
+    return problemas;
+  }
+
   window.validarReserva = function () {
     var form = document.getElementById('reserva-form');
     if (!form) return;
     var botao = document.getElementById('reserva-enviar');
+    var dica = document.getElementById('reserva-falta');
     var tipo = form.querySelector('[name="tipo"]').value;
-    var valido;
+    var faltas = [];
+    var bloqueado = false;
     if (tipo === 'fixa') {
-      valido = ['codigo_materia', 'nome_materia', 'professor_responsavel'].every(function (n) {
-        return form.querySelector('[name="' + n + '"]').value.trim();
+      [['codigo_materia', 'código da matéria'], ['nome_materia', 'nome da matéria'],
+       ['professor_responsavel', 'professor responsável']].forEach(function (c) {
+        if (!form.querySelector('[name="' + c[0] + '"]').value.trim()) faltas.push(c[1]);
       });
+      var problemas = problemasDosSlots(form);
+      var aviso = document.getElementById('reserva-slots-aviso');
+      aviso.hidden = problemas.length === 0;
+      aviso.textContent = problemas.join(' ');
+      bloqueado = problemas.length > 0;
     } else {
-      var motivo = form.querySelector('[name="motivo"]').value.trim();
-      var data = form.querySelector('[name="data"]').value;
-      var erroAntecedencia = form.querySelector('#reserva-aviso[data-bloqueado]');
-      valido = Boolean(motivo && data && !erroAntecedencia);
+      if (!form.querySelector('[name="data"]').value) faltas.push('data');
+      if (!form.querySelector('[name="motivo"]').value.trim()) faltas.push('motivo');
+      bloqueado = Boolean(form.querySelector('#reserva-aviso[data-bloqueado]'));
     }
-    botao.disabled = !valido;
+    if (dica) dica.textContent = faltas.length ? 'Para enviar, preencha: ' + faltas.join(', ') + '.' : '';
+    botao.disabled = faltas.length > 0 || bloqueado;
+  };
+
+  /* Aula fixa em vários dias/horários: cada linha é um par dia + horário. */
+  window.adicionarSlotReserva = function () {
+    var modelo = document.getElementById('tpl-slot-reserva');
+    document.getElementById('reserva-slots').appendChild(modelo.content.cloneNode(true));
+    window.validarReserva();
+  };
+  window.removerSlotReserva = function (botao) {
+    var linhas = document.querySelectorAll('#reserva-slots .reserva-slot');
+    if (linhas.length > 1) botao.closest('.reserva-slot').remove();
+    window.validarReserva();
   };
 
   document.body.addEventListener('input', function (e) {

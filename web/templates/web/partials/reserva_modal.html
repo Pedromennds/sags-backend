@@ -6,7 +6,7 @@
       <button type="button" class="btn-ghost reserva-modal-close" onclick="fecharModal()">{% icon "x" 16 %}</button>
     </div>
     <p class="reserva-modal-resumo">
-      Sala {{ sala.numero }} · {{ dia_rotulo }} · {{ horario.inicio|time:"H:i" }}–{{ horario.fim|time:"H:i" }}
+      {% if tipo == 'fixa' %}Sala {{ sala.numero }}{% else %}Sala {{ sala.numero }} · {{ dia_rotulo }} · {{ horario.inicio|time:"H:i" }}–{{ horario.fim|time:"H:i" }}{% endif %}
     </p>
 
     <div class="reserva-tipo-toggle">
@@ -22,7 +22,8 @@
       </button>
     </div>
 
-    <form id="reserva-form" hx-post="{% url 'web:sala_reservar' sala.id %}" hx-target="#modal" hx-swap="innerHTML">
+    <form id="reserva-form" hx-post="{% url 'web:sala_reservar' sala.id %}" hx-target="#modal" hx-swap="innerHTML"
+          data-ocupados="{{ ocupados_json }}">
       {% csrf_token %}
       <input type="hidden" name="tipo" value="{{ tipo }}">
       <input type="hidden" name="dia" value="{{ dia }}">
@@ -36,6 +37,7 @@
                hx-include="#reserva-form" hx-target="#reserva-aviso" hx-swap="outerHTML">
       </div>
       {% include "web/partials/reserva_aviso.html" %}
+      <p class="reserva-modal-aviso">Solicitações avulsas precisam ser feitas com no mínimo 48h de antecedência e passam por aprovação da Pró-Reitoria de Graduação (PROGRAD).</p>
       <div class="field">
         <label for="motivo">Motivo da solicitação</label>
         <textarea id="motivo" name="motivo" rows="3" placeholder="Ex: Apresentação de projeto final, monitoria, reunião de colegiado…">{{ valores.motivo }}</textarea>
@@ -54,9 +56,20 @@
         <label for="professorResponsavel">Professor responsável</label>
         <input id="professorResponsavel" name="professor_responsavel" placeholder="Nome do professor" value="{{ valores.professor_responsavel }}">
       </div>
+      <div class="reserva-slots">
+        <p class="reserva-slots-titulo">Dias e horários da aula</p>
+        <div id="reserva-slots">
+          {% for s in slots %}{% include "web/partials/reserva_slot.html" with dia_sel=s.dia horario_sel=s.horario_id %}{% endfor %}
+        </div>
+        <template id="tpl-slot-reserva">{% include "web/partials/reserva_slot.html" with dia_sel=dia horario_sel=horario.id %}</template>
+        <button type="button" class="reserva-slot-add" onclick="adicionarSlotReserva()">{% icon "plus" 14 %} Adicionar outro dia e horário</button>
+        <p id="reserva-slots-aviso" class="reserva-modal-status is-bloqueado" role="status" hidden></p>
+      </div>
       {% endif %}
 
       {% if erro %}<p class="login-erro" role="alert">{{ erro }}</p>{% endif %}
+
+      <p id="reserva-falta" class="reserva-modal-falta" role="status"></p>
 
       <div class="reserva-modal-actions">
         <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>

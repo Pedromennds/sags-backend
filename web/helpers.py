@@ -46,6 +46,25 @@ def proxima_data_para_dia(dia_id):
     return data
 
 
+NOMES_DIA = [
+    "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+    "sexta-feira", "sábado", "domingo",
+]
+
+
+def rotulo_data(data):
+    """'04/12 (quinta-feira)' — a data curta com o dia da semana (igual ao rotuloData do React)."""
+    return f"{data:%d/%m} ({NOMES_DIA[data.weekday()]})"
+
+
+def primeira_data_valida(hora):
+    """Primeira data cujo horário `hora` ainda respeita a antecedência mínima de 48h."""
+    data = (timezone.localtime() + timedelta(hours=ANTECEDENCIA_MINIMA_HORAS)).date()
+    if horas_ate_data_hora(data.isoformat(), hora) < ANTECEDENCIA_MINIMA_HORAS:
+        data += timedelta(days=1)
+    return data
+
+
 def horas_ate_data_hora(data_iso, hora):
     """Horas corridas entre agora e data+hora (negativo se já passou)."""
     alvo = timezone.make_aware(datetime.combine(date.fromisoformat(data_iso), hora))

@@ -1,0 +1,10 @@
+{% load web_extras %}
+<div class="reserva-slot">
+  <select name="slot_dia" aria-label="Dia da semana">
+    {% for sigla, rotulo in dias %}<option value="{{ sigla }}" {% if sigla == dia_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <select name="slot_horario" aria-label="Horário">
+    {% for h in horarios %}<option value="{{ h.id }}" {% if h.id == horario_sel %}selected{% endif %}>{{ h.inicio|time:"H:i" }}–{{ h.fim|time:"H:i" }}</option>{% endfor %}
+  </select>
+  <button type="button" class="btn-ghost reserva-slot-remover" onclick="removerSlotReserva(this)" aria-label="Remover este dia e horário">{% icon "x" 16 %}</button>
+</div>

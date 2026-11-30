@@ -8,15 +8,15 @@
     {% if e_admin %}
     <div class="dash-stat dash-stat-laranja">
       <span class="dash-stat-icon">{% icon "door-open" 22 %}</span>
-      <div><strong>{{ salas_disponiveis }}</strong><p>Salas disponíveis</p></div>
+      <div><strong>{{ salas_disponiveis }}</strong><p>Salas disponíveis (de {{ total_salas }})</p></div>
     </div>
     <div class="dash-stat dash-stat-neutro">
       <span class="dash-stat-icon">{% icon "wrench" 22 %}</span>
       <div><strong>{{ salas_manutencao }}</strong><p>Em manutenção</p></div>
     </div>
-    <div class="dash-stat dash-stat-vermelho">
-      <span class="dash-stat-icon">{% icon "circle-x" 22 %}</span>
-      <div><strong>{{ reservadas }}</strong><p>Reservadas</p></div>
+    <div class="dash-stat dash-stat-neutro">
+      <span class="dash-stat-icon">{% icon "calendar-check" 22 %}</span>
+      <div><strong>{{ com_reserva_hoje }}</strong><p>Com reserva hoje</p></div>
     </div>
     {% else %}
     <div class="dash-stat dash-stat-laranja">

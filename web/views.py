@@ -6,6 +6,7 @@ Mesmos modelos, mesma autenticação por e-mail e as mesmas regras de negócio d
 servidor devolve HTML (páginas completas e fragmentos para o HTMX) em vez de JSON.
 """
 import calendar
+import json
 from datetime import date, timedelta
 from urllib.parse import urlencode
 
@@ -14,16 +15,18 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Prefetch, ProtectedError
+from django.db.models import Count, Prefetch, ProtectedError, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.utils import timezone
 
 from calendario.models import ExcecaoCalendario, Horario
-from reservas.conflitos import conflito_da_reserva
+from reservas.conflitos import conflito_da_reserva, motivo_indisponibilidade
 from reservas.models import RegistroAuditoria, Reserva
+from reservas.servicos import criar_fixas_em_lote
 from salas.models import Bloco, Sala
 from usuarios.models import Permissao, Usuario
 from usuarios.permissions import usuario_tem_permissao
@@ -46,8 +49,10 @@ from .helpers import (
     horas_ate_data_hora,
     horas_uteis_desde,
     hx_redirect,
+    primeira_data_valida,
     primeiro_erro,
     proxima_data_para_dia,
+    rotulo_data,
 )
 from .pdf import gerar_pdf_grade
 
@@ -169,7 +174,8 @@ def painel(request):
     e_admin = bool(_codigos(usuario) & PERMISSOES_ADMIN)
     base = Reserva.objects.select_related("sala", "sala__bloco", "horario", "usuario")
     todas_salas = Sala.objects.all()
-    blocos = Bloco.objects.annotate(total_salas=Count("salas"))
+    # order_by explícito: com annotate/GROUP BY o Meta.ordering do Django é ignorado
+    blocos = Bloco.objects.annotate(total_salas=Count("salas")).order_by("nome")
 
     contexto = {
         "titulo_pagina": f"Bem-vindo, {usuario.nome.split(' ')[0]}",
@@ -177,10 +183,19 @@ def painel(request):
     }
     if e_admin:
         reservas = base.all()
+        hoje = timezone.localdate()
+        sigla_hoje = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"][hoje.weekday()]
+        # Salas (não reservas) com ao menos uma reserva confirmada hoje: aula fixa do dia da semana ou avulsa na data
+        com_reserva_hoje = (
+            Reserva.objects.filter(status__in=[Reserva.Status.CONFIRMADA, Reserva.Status.CONCLUIDA])
+            .filter(Q(tipo=Reserva.Tipo.FIXA, dia_semana=sigla_hoje) | Q(tipo=Reserva.Tipo.AVULSA, data=hoje))
+            .values("sala").distinct().count()
+        )
         contexto.update(
+            total_salas=todas_salas.count(),
             salas_disponiveis=todas_salas.filter(status=Sala.Status.DISPONIVEL).count(),
             salas_manutencao=todas_salas.filter(status=Sala.Status.MANUTENCAO).count(),
-            reservadas=reservas.filter(status=Reserva.Status.CONFIRMADA).count(),
+            com_reserva_hoje=com_reserva_hoje,
             lista_pendentes=list(reservas.filter(status=Reserva.Status.PENDENTE)[:2]),
         )
     else:
@@ -265,8 +280,11 @@ def salas_lista(request):
     }
     if _eh_htmx(request):
         contexto["oob"] = True
-        return render(request, "web/partials/salas_resultado.html", contexto)
-    return render(request, "web/salas_lista.html", contexto)
+        resposta = render(request, "web/partials/salas_resultado.html", contexto)
+    else:
+        resposta = render(request, "web/salas_lista.html", contexto)
+    patch_vary_headers(resposta, ["HX-Request", "HX-Boosted"])
+    return resposta
 
 
 @requer_sessao
@@ -333,6 +351,9 @@ def criar_reserva(usuario, sala, horario, tipo, dados):
                 "Essa data não atende à antecedência mínima de 48h — escolha uma data mais "
                 "distante ou peça apoio direto à PROGRAD."
             )
+        motivo_indisp = motivo_indisponibilidade(sala, horario, date.fromisoformat(dados["data"]))
+        if motivo_indisp:
+            return None, motivo_indisp
 
     if not usuario_tem_permissao(usuario, "solicitar"):
         return None, "Permissão necessária: solicitar"
@@ -361,10 +382,51 @@ def criar_reserva(usuario, sala, horario, tipo, dados):
     return reserva, None
 
 
-def _contexto_modal_reserva(sala, horario, dia, tipo, valores, erro=None):
-    antecedencia_insuficiente = False
-    if tipo == "avulsa" and valores.get("data"):
-        antecedencia_insuficiente = horas_ate_data_hora(valores["data"], horario.inicio) < ANTECEDENCIA_MINIMA_HORAS
+def _aviso_data(sala, horario, data_iso):
+    """Estado do aviso do modal avulso para a data escolhida.
+
+    estado: neutro (sem data), livre, antecedencia (menos de 48h) ou indisponivel
+    (manutenção, bloqueio, aula fixa ou outra solicitação naquele dia e horário).
+    """
+    if not data_iso:
+        return {"estado": "neutro"}
+    try:
+        data = date.fromisoformat(data_iso)
+    except ValueError:
+        return {"estado": "neutro"}
+    quando = f"{rotulo_data(data)} às {horario.inicio:%H:%M}"
+    if horas_ate_data_hora(data_iso, horario.inicio) < ANTECEDENCIA_MINIMA_HORAS:
+        minima = primeira_data_valida(horario.inicio)
+        return {
+            "estado": "antecedencia",
+            "mensagem": f"Faltam menos de 48h para {quando}. Escolha uma data a partir de {rotulo_data(minima)}.",
+        }
+    motivo = motivo_indisponibilidade(sala, horario, data)
+    if motivo:
+        return {"estado": "indisponivel", "mensagem": f"Indisponível em {quando}. {motivo}"}
+    return {"estado": "livre", "mensagem": f"Sala livre em {quando}."}
+
+
+def _slots_da_requisicao(origem, dia, horario):
+    """Pares (dia, Horario) da aula fixa: os do formulário, ou só a célula clicada na grade."""
+    dias, horarios = origem.getlist("slot_dia"), origem.getlist("slot_horario")
+    if not dias:
+        return [(dia, horario)], None
+    por_id = Horario.objects.in_bulk([h for h in horarios if h.isdigit()])
+    slots = []
+    for d, h in zip(dias, horarios):
+        if d not in ROTULO_DIA or not h.isdigit() or int(h) not in por_id:
+            return [(dia, horario)], "Dia ou horário inválido."
+        slots.append((d, por_id[int(h)]))
+    return slots, None
+
+
+def _contexto_modal_reserva(sala, horario, dia, tipo, valores, slots, erro=None):
+    ocupados = {
+        f"{r.dia_semana}-{r.horario_id}": r.nome_materia
+        for r in Reserva.objects.filter(sala=sala, tipo=Reserva.Tipo.FIXA)
+        .exclude(status__in=Reserva.STATUS_INATIVOS)
+    }
     return {
         "sala": sala,
         "horario": horario,
@@ -374,13 +436,17 @@ def _contexto_modal_reserva(sala, horario, dia, tipo, valores, erro=None):
         "valores": valores,
         "erro": erro,
         "hoje_iso": timezone.localdate().isoformat(),
-        "antecedencia_insuficiente": antecedencia_insuficiente,
+        "aviso": _aviso_data(sala, horario, valores.get("data")) if tipo == "avulsa" else {"estado": "neutro"},
+        "dias": DIAS,
+        "horarios": Horario.objects.all(),
+        "slots": [{"dia": d, "horario_id": h.id} for d, h in slots],
+        "ocupados_json": json.dumps(ocupados),
     }
 
 
 @requer_sessao
 def sala_reservar(request, sala_id):
-    """GET: devolve o modal de reserva. POST: cria a reserva (avulsa ou fixa)."""
+    """GET: devolve o modal de reserva. POST: cria a reserva (avulsa, ou aula fixa em um ou mais horários)."""
     sala = get_object_or_404(Sala, pk=sala_id)
     origem = request.POST if request.method == "POST" else request.GET
 
@@ -389,6 +455,7 @@ def sala_reservar(request, sala_id):
         raise Http404
     horario = get_object_or_404(Horario, pk=origem.get("horario"))
     tipo = "fixa" if origem.get("tipo") == "fixa" else "avulsa"
+    slots, erro_slots = _slots_da_requisicao(origem, dia, horario)
 
     if request.method == "POST":
         valores = {
@@ -399,15 +466,26 @@ def sala_reservar(request, sala_id):
             "professor_responsavel": origem.get("professor_responsavel", "").strip(),
         }
         if tipo == "fixa":
-            dados = {"dia_semana": dia, **{k: valores[k] for k in ("codigo_materia", "nome_materia", "professor_responsavel")}}
+            if erro_slots:
+                erro = erro_slots
+            else:
+                criadas, erro = criar_fixas_em_lote(
+                    request.user, sala,
+                    {k: valores[k] for k in ("codigo_materia", "nome_materia", "professor_responsavel")},
+                    slots,
+                )
         else:
-            dados = {"data": valores["data"], "motivo": valores["motivo"]}
-        reserva, erro = criar_reserva(request.user, sala, horario, tipo, dados)
+            _, erro = criar_reserva(request.user, sala, horario, tipo, {"data": valores["data"], "motivo": valores["motivo"]})
         if erro:
             return render(request, "web/partials/reserva_modal.html",
-                          _contexto_modal_reserva(sala, horario, dia, tipo, valores, erro))
+                          _contexto_modal_reserva(sala, horario, dia, tipo, valores, slots, erro))
         if tipo == "fixa":
-            messages.success(request, "Aula fixa cadastrada na grade do semestre.")
+            n = len(criadas)
+            messages.success(
+                request,
+                "Aula fixa cadastrada na grade do semestre." if n == 1
+                else f"Aula fixa cadastrada em {n} horários da grade do semestre.",
+            )
         else:
             messages.success(request, "Solicitação enviada. Você será avisado assim que houver uma decisão.")
         return hx_redirect(reverse("web:sala_detalhe", args=[sala.id]))
@@ -415,17 +493,16 @@ def sala_reservar(request, sala_id):
     data = origem.get("data") or proxima_data_para_dia(dia).isoformat()
     valores = {"data": data, "motivo": "", "codigo_materia": "", "nome_materia": "", "professor_responsavel": ""}
     return render(request, "web/partials/reserva_modal.html",
-                  _contexto_modal_reserva(sala, horario, dia, tipo, valores))
+                  _contexto_modal_reserva(sala, horario, dia, tipo, valores, slots))
 
 
 @requer_sessao
 def sala_reserva_aviso(request, sala_id):
-    """Fragmento do aviso de antecedência mínima (atualizado quando a data muda)."""
-    get_object_or_404(Sala, pk=sala_id)
+    """Fragmento do aviso da data escolhida (antecedência, indisponibilidade ou sala livre)."""
+    sala = get_object_or_404(Sala, pk=sala_id)
     horario = get_object_or_404(Horario, pk=request.GET.get("horario"))
-    data = request.GET.get("data", "")
-    insuficiente = bool(data) and horas_ate_data_hora(data, horario.inicio) < ANTECEDENCIA_MINIMA_HORAS
-    return render(request, "web/partials/reserva_aviso.html", {"antecedencia_insuficiente": insuficiente})
+    return render(request, "web/partials/reserva_aviso.html",
+                  {"aviso": _aviso_data(sala, horario, request.GET.get("data", ""))})
 
 
 # --------------------------------------------------------------------------

@@ -48,7 +48,7 @@ def sags(request):
         ("painel", "Painel", reverse("web:painel"), True),
         ("salas", "Salas", reverse("web:salas_lista"), True),
         ("minhas-reservas", "Minhas reservas", reverse("web:minhas_reservas"), True),
-        ("usuario", "Usuário", reverse("web:perfil"), True),
+        ("usuario", "Perfil", reverse("web:perfil"), True),
         ("solicitacoes", "Solicitações", reverse("web:aprovacoes"), "aprovar" in codigos),
         (
             "administracao", "Administração",

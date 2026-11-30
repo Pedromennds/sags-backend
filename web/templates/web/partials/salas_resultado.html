@@ -27,7 +27,7 @@
     {% endfor %}
   </div>
   {% if g.restantes > 0 %}
-  <button class="btn btn-secondary salas-mostrar-mais" type="button" hx-get="{{ g.url_mais }}" hx-target="#salas-resultado">
+  <button class="btn btn-secondary salas-mostrar-mais" type="button" hx-get="{{ g.url_mais }}" hx-target="#salas-resultado" hx-replace-url="true">
     Mostrar mais <!-- -->{{ g.proximo_lote }}<!-- --> salas (<!-- -->{{ g.restantes }}<!-- --> restantes)
   </button>
   {% endif %}
