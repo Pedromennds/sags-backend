@@ -47,7 +47,7 @@ PERMISSOES = [
 
 USUARIOS = [
     {
-        "email": "pedro.jrge@ufcat.edu.br",
+        "email": "responsavel.prograd@exemplo.edu.br",
         "nome": "Pedro Jorge",
         "papel": "Responsável PROGRAD",
         "permissoes": [
@@ -56,25 +56,25 @@ USUARIOS = [
         ],
     },
     {
-        "email": "luanna.lobato@ufcat.edu.br",
+        "email": "docente1@exemplo.edu.br",
         "nome": "Luanna Lobato",
         "papel": "Docente",
         "permissoes": ["solicitar"],
     },
     {
-        "email": "thiago.bittar@ufcat.edu.br",
+        "email": "docente2@exemplo.edu.br",
         "nome": "Thiago Bittar",
         "papel": "Docente",
         "permissoes": ["solicitar"],
     },
     {
-        "email": "secretaria.computacao@ufcat.edu.br",
+        "email": "secretaria.computacao@exemplo.edu.br",
         "nome": "Secretaria de Computação",
         "papel": "Secretaria de curso",
         "permissoes": ["solicitar"],
     },
     {
-        "email": "aprovacoes.prograd@ufcat.edu.br",
+        "email": "aprovacoes.prograd@exemplo.edu.br",
         "nome": "Setor de Aprovações PROGRAD",
         "papel": "Setor PROGRAD",
         "permissoes": ["aprovar", "ver_auditoria"],
@@ -82,13 +82,13 @@ USUARIOS = [
     # Inferidos a partir de reservas avulsas que citam um solicitante sem
     # usuário correspondente no mock original — ver observações no topo do arquivo.
     {
-        "email": "secretaria.matematica@ufcat.edu.br",
+        "email": "secretaria.matematica@exemplo.edu.br",
         "nome": "Secretaria de Matemática",
         "papel": "Secretaria de curso",
         "permissoes": ["solicitar"],
     },
     {
-        "email": "prograd@ufcat.edu.br",
+        "email": "prograd@exemplo.edu.br",
         "nome": "PROGRAD — Pró-reitoria de Graduação",
         "papel": "Setor PROGRAD",
         "permissoes": ["solicitar"],

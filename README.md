@@ -83,7 +83,7 @@ web/         versão HTMX (views, templates, templatetags, PDF)
    python manage.py seed_mock_data --limpar   # apaga as tabelas antes de carregar
    ```
 
-   O comando cria os mesmos dados do mock do front React. Todos os usuários de exemplo usam a senha `sags2026`, que serve só para testes.
+   O comando cria os mesmos dados do mock do front React. Os usuários de exemplo usam e-mails fictícios do domínio `exemplo.edu.br` (por exemplo, `responsavel.prograd@exemplo.edu.br`) e todos têm a senha `sags2026`. Essa senha serve só para testes locais: em um servidor acessível pela internet, troque-a ou crie usuários próprios com senha forte.
 
 5. Crie um superusuário, se quiser acessar o `/admin/`, e suba o servidor:
 
@@ -111,7 +111,7 @@ O projeto roda em contêineres com Docker Compose (`deploy/docker-compose.yml`):
 
 O Compose espera os dois repositórios lado a lado, nas pastas `backend/` (este repositório) e `frontend/` (`sags-pfc`).
 
-1. Copiar `deploy/.env.example` para `deploy/.env` e preencher. Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é própria do ambiente e os hosts e origens (`DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`) correspondem ao domínio usado.
+1. Copiar `deploy/.env.example` para `deploy/.env` e preencher. Em produção, `DJANGO_DEBUG` fica em `False`, a `DJANGO_SECRET_KEY` é obrigatória (sem ela o Django não inicia) e própria do ambiente e os hosts e origens (`DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`) correspondem ao domínio usado.
 2. Subir os serviços, dentro de `deploy/`:
 
    ```bash

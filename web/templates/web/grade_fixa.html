@@ -11,7 +11,7 @@
     </div>
     <form id="gf-importar" hx-post="{% url 'web:grade_fixa_importar' %}" hx-target="#gf-linhas" hx-swap="innerHTML">
       {% csrf_token %}
-      <textarea class="gf-csv-textarea" name="csv" rows="3" placeholder="205,seg,2,ESW202,Engenharia de Software II,Luanna Lobato&#10;109,ter,8,EDA101,Estrutura de Dados,Thiago Bittar"></textarea>
+      <textarea class="gf-csv-textarea" name="csv" rows="3" placeholder="205,seg,2,ESW202,Engenharia de Software II,Ana Souza&#10;109,ter,8,EDA101,Estrutura de Dados,Carlos Lima"></textarea>
       <button type="submit" class="btn btn-secondary">Importar linhas</button>
     </form>
   </div>

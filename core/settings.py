@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 from decouple import Csv, config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -23,13 +25,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # Lido do .env (ver .env.example) em vez de fixo no código.
-SECRET_KEY = config(
-    "DJANGO_SECRET_KEY",
-    default="django-insecure-!^(4wkg#r3we$ospsx3e-9b7q9&#7y0kp^*f_lz4r7ja41sgqd",
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config("DJANGO_DEBUG", default=True, cast=bool)
+
+# A chave de reserva existe só para o desenvolvimento local (DEBUG ligado).
+# Em produção (DJANGO_DEBUG=False) a chave própria é obrigatória: sem ela o
+# Django nem sobe, em vez de rodar com uma chave que está no repositório público.
+SECRET_KEY = config("DJANGO_SECRET_KEY", default="") or (
+    "django-insecure-chave-somente-para-desenvolvimento-local" if DEBUG else ""
+)
+if not SECRET_KEY:
+    raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY quando DJANGO_DEBUG=False.")
 
 ALLOWED_HOSTS = config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
 
